@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>英雄集结 · 签到</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a0b16;--panel:#40122a;--ink:#fff3e6;--soft:#d9b9c4;--cyan:#35e0d0;--gold:#f5c451}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow-x:clip}
+h1{font-family:"Ma Shan Zheng","ZCOOL XiaoWei",serif;font-weight:400;font-size:40px;line-height:1.05;margin:4px 0 4px;color:var(--gold)}
+.sub{color:var(--soft);margin:0 0 16px}
+label{display:block;font-weight:700;margin:0 0 6px}
+input{width:100%;font:inherit;font-size:18px;min-height:50px;border-radius:12px;border:2px solid #6b2a45;background:#1c0710;color:var(--ink);padding:0 14px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.grid button{border:3px solid transparent;border-radius:14px;padding:0;background:#1c0710;color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;text-align:center}
+.grid button svg{display:block;width:100%;height:auto}
+.grid button span{display:block;padding:4px 2px 6px;font-size:14px;font-weight:700}
+.grid button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,196,81,.35)}
+.show{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border-radius:18px;padding:12px;margin-bottom:16px}
+.show svg{width:120px;border-radius:12px;display:block}
+.show h2{margin:0;font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:30px;line-height:1.1}
+.show .role{color:var(--cyan);font-size:14px;font-weight:700}
+.show q{display:block;margin-top:6px;font-size:16px}
+.go{width:100%;min-height:58px;border:0;border-radius:16px;background:linear-gradient(var(--gold),#e39b1b);color:#3a1600;font:inherit;font-size:22px;font-weight:800;letter-spacing:2px;cursor:pointer}
+.go:disabled{opacity:.5}
+.msg{margin-top:12px;color:var(--soft);font-size:14px;text-align:center}
+#done{display:none;text-align:center;padding-top:8vh}
+#done svg{width:min(240px,70vw);border-radius:20px;border:4px solid var(--gold);animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+#done h2{font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:40px;margin:16px 0 6px;color:var(--gold)}
+#done p{margin:4px 0;font-size:18px}
+@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+#bad{display:none;text-align:center;padding-top:20vh}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="bad"><h1>请扫描大屏上的二维码</h1><p class="sub">这个页面需要从老师大屏上的二维码打开。</p></div>
+<div id="app">
+  <h1>英雄集结</h1>
+  <p class="sub">选好你今天的英雄，点“确认出战”，大屏上就会播放你的登场。</p>
+  <label for="nm">你的名字</label>
+  <input id="nm" maxlength="10" autocomplete="name" placeholder="例如：陈子轩">
+  <div class="grid" id="grid"></div>
+  <div class="show" id="show"></div>
+  <button class="go" id="go">确认出战</button>
+  <p class="msg" id="msg"></p>
+</div>
+<div id="done"></div>
+<script>
+const HEROES=[
+ {id:'赤羽',title:'炎刃',role:'剑士',c:'#ff4b3e',d:'#7a1410',hair:'#2b1210',hs:0,w:'sword',lines:['火焰从不迟到，我也一样！','点燃斗志，今天每题都拿下。','刀锋所指，难题退散！']},
+ {id:'凛',title:'霜语',role:'射手',c:'#5fd4ff',d:'#0f4a6b',hair:'#e8f6ff',hs:1,w:'bow',lines:['冷静瞄准，难题一击即破。','一箭定胜负，专注就是我的武器。','寒风为我开路，准时到位。']},
+ {id:'铁拳',title:'雷鸣',role:'战士',c:'#ffd23f',d:'#6b4e00',hair:'#3a2a12',hs:4,w:'fist',lines:['雷声一响，作业清零！','拳头准备好了，脑袋也准备好了！','今天的题，我一拳一个。']},
+ {id:'小诺',title:'星轨',role:'法师',c:'#b98bff',d:'#3c1d78',hair:'#ff9ad5',hs:2,w:'staff',lines:['星星为我指路，今天思路满分。','咒语已就绪：专心、专心、再专心！','宇宙那么大，我偏偏准时来上课。']},
+ {id:'影',title:'青岚',role:'刺客',c:'#3ee0a8',d:'#0b4d3a',hair:'#10221c',hs:3,w:'dagger',lines:['风过无痕，我早已就位。','老师还没看到我，我已经坐好了。','出手要快，交作业更要快。']},
+ {id:'巨盾',title:'磐石',role:'坦克',c:'#ff9f45',d:'#6b3410',hair:'#5a5f66',hs:5,w:'shield',lines:['有我在，没有攻不下的题。','站稳了！今天由我守护全班。','盾在人在，作业也在。']}
+];
+function heroSVG(h){
+ const hair=[
+  'M60 92 L70 50 L84 74 L94 40 L104 72 L118 44 L124 76 L140 56 L140 96 Q100 70 60 92Z',
+  'M58 96 Q60 46 100 44 Q140 46 142 96 L150 170 L130 150 L128 100 Q100 80 72 100 L70 150 L50 170Z',
+  'M62 92 Q64 50 100 50 Q136 50 138 92 Q100 72 62 92Z M84 34 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0Z',
+  'M52 104 Q54 36 100 34 Q146 36 148 104 L136 110 Q134 70 100 66 Q66 70 64 110Z',
+  'M62 90 Q66 52 100 52 Q134 52 138 90 L126 80 L118 88 L108 76 L96 88 L84 76 L74 88Z',
+  'M58 100 Q58 44 100 44 Q142 44 142 100 L132 100 L132 84 L68 84 L68 100Z'
+ ][h.hs];
+ const wpn={
+  sword:'<path d="M150 230 L176 60 L184 62 L162 232Z" fill="#e9eef5"/><rect x="146" y="196" width="34" height="8" rx="3" fill="'+h.d+'" transform="rotate(8 163 200)"/>',
+  bow:'<path d="M30 60 Q-6 140 30 220" stroke="#e9eef5" stroke-width="7" fill="none"/><line x1="30" y1="60" x2="30" y2="220" stroke="#fff" stroke-width="2"/>',
+  fist:'<circle cx="40" cy="200" r="22" fill="'+h.c+'" stroke="'+h.d+'" stroke-width="6"/><circle cx="160" cy="200" r="22" fill="'+h.c+'" stroke="'+h.d+'" stroke-width="6"/><path d="M28 150 L44 168 L34 172 L50 192" stroke="#fff" stroke-width="4" fill="none"/>',
+  staff:'<line x1="168" y1="236" x2="176" y2="70" stroke="#e9eef5" stroke-width="7"/><circle cx="176" cy="62" r="14" fill="#fff"/><circle cx="176" cy="62" r="24" fill="none" stroke="'+h.c+'" stroke-width="3"/>',
+  dagger:'<path d="M26 210 L58 150 L64 154 L36 214Z" fill="#e9eef5"/><path d="M174 210 L142 150 L136 154 L164 214Z" fill="#e9eef5"/>',
+  shield:'<path d="M118 150 L186 150 L186 196 Q186 232 152 240 Q118 232 118 196Z" fill="'+h.c+'" stroke="#e9eef5" stroke-width="6"/><circle cx="152" cy="190" r="12" fill="#e9eef5"/>'
+ }[h.w];
+ return `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${h.title}·${h.id}">
+ <defs><radialGradient id="g${h.hs}" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="${h.c}"/><stop offset="1" stop-color="${h.d}"/></radialGradient></defs>
+ <rect width="200" height="240" fill="url(#g${h.hs})"/>
+ <path d="M0 240 L40 120 L60 240Z M200 240 L160 110 L140 240Z" fill="#fff" opacity=".12"/>
+ <path d="M30 240 Q34 168 100 160 Q166 168 170 240Z" fill="${h.d}"/>
+ <path d="M54 240 Q60 182 100 176 Q140 182 146 240Z" fill="${h.c}"/>
+ <path d="M86 196 L100 184 L114 196 L100 212Z" fill="#fff"/>
+ <path d="M30 186 Q40 160 74 166 L66 196Z M170 186 Q160 160 126 166 L134 196Z" fill="#e9eef5"/>
+ <rect x="88" y="134" width="24" height="30" fill="#f2c9a0"/>
+ <ellipse cx="100" cy="104" rx="36" ry="42" fill="#f6d2ae"/>
+ <path d="M80 108 L94 104 L94 112Z M120 108 L106 104 L106 112Z" fill="#1a1020"/>
+ <path d="M90 130 Q100 136 110 130" stroke="#7a3b2a" stroke-width="3" fill="none"/>
+ <path d="${hair}" fill="${h.hair}"/>
+ ${h.hs===5?'<rect x="64" y="84" width="72" height="8" fill="'+h.c+'"/>':''}
+ ${wpn}
+ </svg>`;
+}
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q=new URLSearchParams(location.search);
+const F=q.get('f'),EN=q.get('n'),EH=q.get('h'),ED=q.get('d');
+const ok=v=>v&&/^[\w-]+$/.test(v);
+const pad=n=>String(n).padStart(2,'0');
+const d=new Date(),today=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let store={};try{store=JSON.parse(localStorage.getItem('hero-checkin')||'{}')}catch(e){}
+const keep=()=>{try{localStorage.setItem('hero-checkin',JSON.stringify(store))}catch(e){}};
+if(!(ok(F)&&ok(EN)&&ok(EH)&&ok(ED))){$('app').style.display='none';$('bad').style.display='block'}
+let pick=HEROES.find(h=>h.id===store.hero)||HEROES[0];
+let line=pick.lines[0];
+$('nm').value=store.name||'';
+function draw(){
+  $('grid').innerHTML=HEROES.map(h=>`<button type="button" data-id="${h.id}" aria-pressed="${h===pick}">${heroSVG(h)}<span>${h.title}·${h.id}</span></button>`).join('');
+  $('show').innerHTML=`${heroSVG(pick)}<div><div class="role">${pick.role}</div><h2>${pick.title}·${pick.id}</h2><q>${esc(line)}</q></div>`;
+}
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;pick=HEROES.find(h=>h.id===b.dataset.id);line=pick.lines[Math.floor(Math.random()*pick.lines.length)];draw()};
+function done(name){
+  $('app').style.display='none';
+  $('done').style.display='block';
+  $('done').innerHTML=`${heroSVG(pick)}<h2>${pick.title}·${pick.id} 已登场</h2><p>${esc(name)}，快看大屏！</p><p class="msg">“${esc(line)}”</p>`;
+  try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}
+}
+if(store.date===today&&store.name){pick=HEROES.find(h=>h.id===store.hero)||pick;line=store.line||pick.lines[0];done(store.name)}
+draw();
+$('go').onclick=async()=>{
+  const name=$('nm').value.trim();
+  if(!name){$('msg').textContent='先写上你的名字';$('nm').focus();return}
+  $('go').disabled=true;$('msg').textContent='正在出战…';
+  const body=new URLSearchParams();body.set('entry.'+EN,name);body.set('entry.'+EH,pick.id);body.set('entry.'+ED,today);
+  try{
+    await fetch('https://docs.google.com/forms/d/e/'+F+'/formResponse',{method:'POST',mode:'no-cors',body});
+    store={name,hero:pick.id,line,date:today};keep();done(name);
+  }catch(e){$('go').disabled=false;$('msg').textContent='没连上网络，再点一次试试'}
+};
+}
+</script>
+</body>
+</html>

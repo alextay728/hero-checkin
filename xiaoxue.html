@@ -185,7 +185,8 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const mk=(names,off)=>names.map((n,i)=>({id:'p'+(off+i),name:n,color:COLORS[(off+i)%COLORS.length],skin:SKINS[(off+i)%SKINS.length]}));
 const DEFAULT_CLASSES=[
   ['英语','Year 3','英语班',['潘佳芊','余根财','林玥怡','庄禹泓','杜品昊','卡迪佳','林哲樑','刘鈊乐','陈雯敏']],
-  ['英语','Year 4','英语班',['刘蕊函','黄宇帆','张梓轩','雷德敬','黄慧恩','潘慧敏','江欣怡','蔡伟颉','钱语妍','周玉萍','江登洋','吴佳芊','张伽杰','黄彩栎','张齐程','张宁轸']]
+  ['英语','Year 4','英语班',['刘蕊函','黄宇帆','张梓轩','雷德敬','黄慧恩','潘慧敏','江欣怡','蔡伟颉','钱语妍','周玉萍','江登洋','吴佳芊','张伽杰','黄彩栎','张齐程','张宁轸']],
+  ['英语','Year 6','英语班',['温菱恩','佘诗春','陈姿羽','雷峻升','邓靖恒','杨语荷','曾容爱','陈妍雯','杨洧权','张致霖','JAYVEN NG']]
 ];
 if(!S||!S.classes)S={classes:[],log:{},cur:'c1',start:'15:00'};
 DEFAULT_CLASSES.forEach(([sub,gr,lb,names],k)=>{

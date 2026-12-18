@@ -161,7 +161,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
         <div class="tools"><button type="button" id="doBulk">导入</button><span class="note" id="bulkMsg" style="margin:0"></span></div>
       </div>
       <div class="sec"><h3>老师的鼓励语音</h3>
-        <p class="note" style="margin-top:4px">录几句你自己的声音（例如“太棒了！”“继续加油！”）。加分时会随机播放一段，没有录音时用电脑语音。录音只存在这台设备上。</p>
+        <p class="note" style="margin-top:4px">录几句你自己的声音（例如“太棒了！”“继续加油！”）。加分时会随机播放一段，没有录音时只播音效。录音只存在这台设备上。</p>
         <div class="tools"><select id="vCat"><option value="plus">加分时播放</option><option value="hi">签到时播放</option><option value="pick">抽中同学时播放</option></select><button type="button" id="vRec">● 开始录音</button><label class="note" style="margin:0;cursor:pointer;text-decoration:underline">或上传音频文件<input type="file" id="vFile" accept="audio/*" multiple hidden></label><span class="note" id="vMsg" style="margin:0"></span></div>
         <div class="clips" id="vList"></div>
       </div>
@@ -264,6 +264,27 @@ const SFX={
   drum:()=>{for(let i=0;i<22;i++)tone(110+(i%2)*15,90,.05,'triangle',.08+i*.006,i*.065)},
   fanfare:()=>[[523,0],[659,.15],[784,.3],[1047,.45],[784,.75],[1047,.9]].forEach(([f,d])=>tone(f,f,.28,'sawtooth',.07,d))
 };
+/* original meme-style SFX (all synthesized) */
+let NB=null;
+function nz(dur,type,freq,v,delay,q){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!NB){NB=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const t=ac.currentTime+(delay||0),s=ac.createBufferSource();s.buffer=NB;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+dur+.05)}catch(e){}}
+function vib(f,dur,type,v,delay,rate,depth,f2){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime+(delay||0),o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);l.frequency.value=rate;lg.gain.value=depth;l.connect(lg).connect(o.frequency);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.03);g.gain.setValueAtTime(v,t+dur*.8);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);l.start(t);o.stop(t+dur+.05);l.stop(t+dur+.05)}catch(e){}}
+Object.assign(SFX,{
+  airhorn:()=>[0,.18,.36].forEach((d,i)=>[466,470,698].forEach(f=>vib(f,i===2?.7:.15,'sawtooth',.11,d,30,6))),
+  vineBoom:()=>{tone(120,38,1.1,'sine',.5);tone(240,60,.5,'triangle',.25);nz(.35,'lowpass',300,.35)},
+  bonk:()=>{tone(900,500,.06,'square',.12);tone(300,180,.18,'sine',.3);nz(.08,'bandpass',2500,.25,0,3)},
+  slideUp:()=>vib(400,.45,'sine',.18,0,7,10,1600),
+  slideDown:()=>vib(1600,.6,'sine',.16,0,7,12,300),
+  spring:()=>vib(300,.6,'triangle',.18,0,18,140,350),
+  kazoo:()=>[0,.12,.24,.36].forEach((d,i)=>vib(520+i*60,.11,'sawtooth',.12,d,28,12)),
+  clap:()=>{nz(.12,'bandpass',1800,.5,0,1.5);tone(1568,2093,.15,'sine',.12,.06)},
+  ding:()=>{tone(1760,1760,.6,'sine',.15);tone(2637,2637,.4,'sine',.06)},
+  sparkle:()=>[2093,2637,3136,4186,3136,4186].forEach((f,i)=>tone(f,f,.12,'sine',.12,i*.05)),
+  wahwah:()=>[[392,.0],[370,.35],[349,.7],[330,1.05]].forEach(([f,d],i)=>vib(f,i===3?.9:.33,'sawtooth',.12,d,i===3?6:0.1,i===3?8:0,i===3?f*.94:0)),
+  scratch:()=>{nz(.12,'bandpass',900,.8,0,2);nz(.18,'bandpass',600,.8,.12,2)},
+  wow:()=>{[0,1,2,3,4,5].forEach(i=>vib(220+i*37,1.4,'sawtooth',.03,i*.02,5,6,330+i*41));nz(1.4,'bandpass',900,.08,0,1)},
+  tick:()=>tone(1400,1400,.03,'square',.07)
+});
 /* exaggerated award BGM */
 const BGM=(()=>{
   let master,nb,loopT=null,nodes=[];
@@ -296,13 +317,7 @@ const BGM=(()=>{
     stop(){if(loopT){clearTimeout(loopT);loopT=null}nodes.forEach(n=>{try{n.stop()}catch(e){}});nodes=[]}
   };
 })();
-let KIDV=null;
-function kidVoice(){if(KIDV)return KIDV;const vs=speechSynthesis.getVoices().filter(v=>/zh|Chinese|cmn/i.test(v.lang+v.name));if(!vs.length)return null;
-  const pref=[/xiaoyi|xiaoyou|child|kid|儿童|小孩/i,/xiaoxiao|xiaohan|xiaomeng|xiaomo|xiaoshuang/i,/ting|mei-?jia|sin-?ji|huihui|yaoyao|hanhan|female|女/i];
-  for(const re of pref){const v=vs.find(v=>re.test(v.name));if(v)return KIDV=v}
-  const notMale=vs.find(v=>!/kangkang|yunxi|yunyang|yunjian|male|男|li-mu/i.test(v.name));return KIDV=notMale||vs[0]}
-if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{KIDV=null};
-function speak(text,pitch){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.pitch=Math.min(2,pitch||1.9);u.rate=1.15;u.volume=1;const v=kidVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function speak(){} /* no synthesized voice: Alex wants meme SFX only */
 const vpitch=name=>{let h=0;for(const ch of name)h=(h*31+ch.codePointAt(0))>>>0;return 1.75+(h%6)*.05};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function blip(seq){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)})}catch(e){}}
@@ -320,13 +335,13 @@ function checkIn(id){
   L.push({id,name:s.name,time,pts,hat,late});save();render();
   const c=cls(),base=today()+'|'+c.subject+'|'+c.grade+'|'+c.label+'|'+s.name;
   queueSync({add:[{id:base+'|in',date:today(),subject:c.subject,grade:c.grade,label:c.label,name:s.name,time,status:late?'迟到':'出席',pts}],del:[base+'|absent']});
-  SFX.whoosh();
+  SFX.slideDown();
   spawn(s,hat,L.length-1);
   setTimeout(()=>{
     toast('到','成就解锁：'+a[0]+' · '+a[1],s.name+' 来上课啦！');
     if(L.length===S.roster.length)toast('全','全员到齐','今天所有人都上线了！');
     const v=visits(id),bg=BADGES.find(b=>b[0]===v);
-    if(bg){toast(bg[1],'获得徽章：'+bg[2],s.name+' 已经来上课 '+v+' 次！');SFX.cheer();setTimeout(()=>speak(s.name+'，来上课'+v+'次啦！送你一个'+bg[2]+'徽章！',1.9),1800);retag(id)}
+    if(bg){toast(bg[1],'获得徽章：'+bg[2],s.name+' 已经来上课 '+v+' 次！');SFX.airhorn();setTimeout(SFX.sparkle,800);retag(id)}
   },reduce?0:1100);
 }
 $('names').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;if(b.classList.contains('done'))select(b.dataset.id);else checkIn(b.dataset.id)};
@@ -345,7 +360,7 @@ $('pBtns').onclick=e=>{
   const rec={id:sel,name:s.name,d,reason,time,rid:today()+'|'+c.subject+'|'+c.grade+'|'+c.label+'|'+s.name+'|pt|'+Date.now().toString(36)};
   todayPts().push(rec);save();
   queueSync({add:[{sheet:'课堂表现',id:rec.rid,date:today(),subject:c.subject,grade:c.grade,label:c.label,name:s.name,time,status:reason,pts:d}]});
-  if(d>0){SFX.coin();setTimeout(SFX.cheer,120);if(VC.has('plus'))QUIET=true;setTimeout(()=>VC.play('plus'),450);toast('+'+d,reason,s.name+' 加 '+d+' 分！')}else{SFX.sad();toast(String(d),reason,s.name+' 扣 '+(-d)+' 分')}
+  if(d>0){SFX.ding();if(!VC.has('plus'))setTimeout(SFX.airhorn,150);setTimeout(()=>VC.play('plus'),450);toast('+'+d,reason,s.name+' 加 '+d+' 分！')}else{SFX.scratch();setTimeout(SFX.wahwah,200);toast(String(d),reason,s.name+' 扣 '+(-d)+' 分')}
   fx3D(sel,d>0?'plus':'minus');QUIET=false;retag(sel);render();
 };
 $('pUndo').onclick=()=>{if(!sel)return;const P=todayPts();for(let i=P.length-1;i>=0;i--)if(P[i].id===sel){const r=P.splice(i,1)[0];queueSync({del:[r.rid]});save();SFX.pop();retag(sel);render();return}};
@@ -489,9 +504,9 @@ $('pickOne').onclick=()=>{
   picking=true;$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
   const win=pick(ids);let n=reduce?0:12+Math.floor(Math.random()*5),i=Math.floor(Math.random()*ids.length),wait=70;
   const step=()=>{
-    if(n<=0){const s=byId(win);hop3D(win,true);SFX.cheer();setTimeout(SFX.fanfare,200);toast('🎯','抽中了！',s.name+' 来回答问题！');
-      if(!VC.play('pick'))speak('抽中了，'+s.name+'！请你来回答！',1.9);select(win);picking=false;return}
-    i=(i+1)%ids.length;const id=n===1?win:ids[i];hop3D(id,false);tone(600+(n%3)*120,700+(n%3)*120,.06,'square',.08);
+    if(n<=0){const s=byId(win);hop3D(win,true);SFX.vineBoom();toast('🎯','抽中了！',s.name+' 来回答问题！');
+      if(!VC.play('pick'))setTimeout(SFX.airhorn,250);select(win);picking=false;return}
+    i=(i+1)%ids.length;const id=n===1?win:ids[i];hop3D(id,false);SFX.tick();
     $('names').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
     n--;wait*=1.1;setTimeout(step,wait)};
   step();
@@ -611,16 +626,16 @@ spawn=(s,hat,i)=>{
   if(beam)scene.remove(beam);
   beam=new T.Mesh(new T.CylinderGeometry(1,1,16,12,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,side:T.DoubleSide}));beam.position.set(0,8.6,PZ);beam.userData.t=1.6;scene.add(beam);
   const g=place(s,hat,i,true);
-  g.userData.onLand=()=>{puff(new T.Vector3(g.position.x,.8,g.position.z),[0xffffff,0xffc93c,new T.Color(s.color).getHex()]);SFX.boing();say(g,'我来上课啦！');speak(s.name+'，来上课啦！',g.userData.pitch);if(VC.has('hi'))setTimeout(()=>VC.play('hi'),1500)};
+  g.userData.onLand=()=>{puff(new T.Vector3(g.position.x,.8,g.position.z),[0xffffff,0xffc93c,new T.Color(s.color).getHex()]);SFX.vineBoom();setTimeout(SFX.sparkle,150);say(g,'我来上课啦！');if(VC.has('hi'))setTimeout(()=>VC.play('hi'),1500)};
   if(reduce){g.position.y=hAt(0,PZ)+.2;g.userData.drop=false;g.userData.onLand()}
 };
 hop3D=(id,win)=>{const g=people.find(p=>p.userData.sid===id);if(!g)return;const u=g.userData;if(u.drop)return;u.vy=win?8:3.5;u.jump=1;if(win){say(g,'是我！');puff(new T.Vector3(g.position.x,2.4,g.position.z),[0xffc93c,0xff70a6,0x4cc9f0])}};
 rebuild=()=>{people.forEach(p=>scene.remove(p));people=[];todayLog().forEach((r,i)=>{const s=byId(r.id);if(s)place(s,r.hat,i,false)})};
 rebuild();
 function say(g,t){const u=g.userData;if(u.bub)g.remove(u.bub);u.bub=bubble(t);u.bub.position.y=2.6;g.add(u.bub);u.bubT=2.4}
-const SND={head:'squeak',belly:'giggle',hand:'pop',foot:'hop',ear:'wiggle',plus:'cheer',minus:'sad'};
+const SND={head:'bonk',belly:'kazoo',hand:'clap',foot:'slideUp',ear:'spring',plus:'airhorn',minus:'wahwah'};
 function react(g,kind,quiet){const u=g.userData;if(u.drop)return;u.react=kind;u.rt=0;if(kind==='foot'||kind==='plus'){u.vy=kind==='plus'?7:5;u.jump=1}
-  const line=pick(VOICE[kind]);say(g,line);if(!quiet)SFX[SND[kind]]();if(!QUIET)speak(line,u.pitch)}
+  const line=pick(VOICE[kind]);say(g,line);if(!quiet)SFX[SND[kind]]()}
 fx3D=(id,kind)=>{const g=people.find(p=>p.userData.sid===id);if(g){react(g,kind,true);if(kind==='plus')puff(g.position.clone().add(new T.Vector3(0,2,0)),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d])}};
 retag=id=>{const g=people.find(p=>p.userData.sid===id);const s=byId(id);if(g&&s){const m=g.userData.tag.material;m.map.dispose();m.map=tagCanvas(tagText(s));m.needsUpdate=true}};
 
@@ -657,8 +672,8 @@ function cerTick(dt){
   order.forEach((rank,j)=>{const at=times[j];if(k>=at&&cer.step<j){cer.step=j;const g=cer.list[rank],u=g.userData,[x,h]=PODS[rank];
     g.visible=true;g.position.set(x,.55+h+3,1.4);g.rotation.y=0;u.react=null;u.drop=true;u.vy=0;u.tx=x;u.tz=1.4;medal(g,rank);
     u.onLand=()=>{g.rotation.y=0;BGM.reveal(rank,rank===0);puff(new T.Vector3(x,.55+h+.5,1.4),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d,0xffffff]);u.react='plus';u.rt=0;
-      if(rank===0){banner('冠军：'+u.name+'！');speak('冠军是，'+u.name+'！恭喜你！',u.pitch)}
-      else{banner(['','第二名：','第三名：'][rank]+u.name);speak(['','第二名，','第三名，'][rank]+u.name+'！',u.pitch)}}}});
+      if(rank===0){banner('冠军：'+u.name+'！');setTimeout(SFX.wow,300);setTimeout(SFX.airhorn,1200)}
+      else{banner(['','第二名：','第三名：'][rank]+u.name);SFX.ding()}}}});
   if(cer.step>=order.length-1&&k<times[order.length-1]+6&&Math.random()<dt*6){const g=cer.list[0];puff(new T.Vector3(g.position.x+(Math.random()-.5)*4,3+Math.random()*2,1.4),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d])}
   cer.list.forEach(g=>{const u=g.userData;if(!u.drop&&g.visible){if(!u.react)g.rotation.y-=Math.atan2(Math.sin(g.rotation.y),Math.cos(g.rotation.y))*.12;const [x,h]=PODS[cer.list.indexOf(g)];g.position.x=x;g.position.z=1.4;if(!u.jump)g.position.y=.55+h}});
 }

@@ -120,6 +120,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
       <div class="pfoot"><button type="button" id="pUndo">撤销这位同学的上一笔</button><span id="pLog"></span></div>
     </div>
     <div id="names"></div>
+    <div class="tools" style="margin-top:12px"><button type="button" class="warn" id="rollReset">重置今天的点名</button><span id="rollC" style="display:none;gap:8px;align-items:center">确定重置？分数会保留<button type="button" class="warn" id="rollY" style="white-space:nowrap">确定重置</button><button type="button" id="rollN" style="white-space:nowrap">取消</button></span></div>
   </section>
 </main>
 
@@ -278,8 +279,14 @@ const BGM=(()=>{
     stop(){if(loopT){clearTimeout(loopT);loopT=null}nodes.forEach(n=>{try{n.stop()}catch(e){}});nodes=[]}
   };
 })();
-function speak(text,pitch){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.pitch=pitch||1.6;u.rate=1.08;u.volume=1;const v=speechSynthesis.getVoices().find(v=>/zh|Chinese/i.test(v.lang+v.name));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
-const vpitch=name=>{let h=0;for(const ch of name)h=(h*31+ch.codePointAt(0))>>>0;return 1.35+(h%6)*.1};
+let KIDV=null;
+function kidVoice(){if(KIDV)return KIDV;const vs=speechSynthesis.getVoices().filter(v=>/zh|Chinese|cmn/i.test(v.lang+v.name));if(!vs.length)return null;
+  const pref=[/xiaoyi|xiaoyou|child|kid|儿童|小孩/i,/xiaoxiao|xiaohan|xiaomeng|xiaomo|xiaoshuang/i,/ting|mei-?jia|sin-?ji|huihui|yaoyao|hanhan|female|女/i];
+  for(const re of pref){const v=vs.find(v=>re.test(v.name));if(v)return KIDV=v}
+  const notMale=vs.find(v=>!/kangkang|yunxi|yunyang|yunjian|male|男|li-mu/i.test(v.name));return KIDV=notMale||vs[0]}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{KIDV=null};
+function speak(text,pitch){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.pitch=Math.min(2,pitch||1.9);u.rate=1.15;u.volume=1;const v=kidVoice();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+const vpitch=name=>{let h=0;for(const ch of name)h=(h*31+ch.codePointAt(0))>>>0;return 1.75+(h%6)*.05};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function blip(seq){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)})}catch(e){}}
 
@@ -364,6 +371,9 @@ $('copyAll').onclick=()=>{const rows=[];Object.keys(S.log).sort().forEach(k=>{co
 $('chips').onclick=e=>{const id=e.target.dataset.del;if(!id)return;S.roster=S.roster.filter(s=>s.id!==id);save();render();rebuild()};
 $('undo').onclick=()=>{const L=todayLog();if(!L.length)return;const r=L.pop();queueSync({del:[rid(r.name)+'|in']});save();render();rebuild()};
 $('reset').onclick=()=>$('confirm').classList.add('show');
+$('rollReset').onclick=()=>{$('rollC').style.display='flex'};
+$('rollN').onclick=()=>{$('rollC').style.display='none'};
+$('rollY').onclick=()=>{$('rollC').style.display='none';$('yes').onclick();SFX.boing&&SFX.boing()};
 $('no').onclick=()=>$('confirm').classList.remove('show');
 $('yes').onclick=()=>{queueSync({del:todayLog().map(r=>rid(r.name)+'|in')});S.log[lkey(today())]=[];save();render();rebuild();$('confirm').classList.remove('show')};
 /* ---------- Google Sheet sync ---------- */

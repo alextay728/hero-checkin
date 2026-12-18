@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小学方块签到</title>
+<meta name="claude:search" content="给小学生上课点名用的 3D 方块世界签到页，老师一个人在大屏上操作，先选科目、年级和班级就会带出该班学生名单。点学生名字，他的方块小人从天而降落到出生点，戴上随机帽子在小岛上走来走去，还会弹出成就和方块币。有方块币排行榜、今日名单、从表格批量导入班级名单和复制出勤记录。像体素沙盒游戏、像素方块世界、课堂点名游戏。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#5ec8ff;--grass:#4cbb3f;--dirt:#8a5a34;--ink:#1d2330;--panel:#ffffff;--btn:#e9edf3;--edge:#1d2330;--go:#21c55d;--gold:#ffc93c;--red:#ff4d4d}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--sky);color:var(--ink);font:16px/1.55 "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.blk{font-family:"ZCOOL QingKe HuangYou","PingFang SC","Microsoft YaHei",sans-serif;font-weight:400}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;color:#fff;text-shadow:0 4px 0 var(--edge),3px 0 0 var(--edge),-3px 0 0 var(--edge),0 -3px 0 var(--edge)}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 12px}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header p{margin:8px 0 0;font-weight:600;color:#0b3a5c}
+.pill i{width:12px;height:12px;border-radius:50%;background:#9aa3ad;border:2px solid var(--edge)}#syncP.ok i{background:var(--go)}#syncP.wait i{background:var(--gold)}#syncP.err i{background:var(--red)}#syncP span{font-size:14px}
+.picker{flex-wrap:wrap;gap:6px 8px}.picker label{font-size:14px}
+select{font:inherit;font-size:16px;font-weight:700;min-height:40px;border:3px solid var(--edge);border-radius:8px;background:var(--btn);color:var(--ink);padding:0 6px}
+textarea{width:100%;font:inherit;font-size:16px;border:3px solid var(--edge);border-radius:8px;padding:8px 10px;min-height:120px}
+.remote .local{display:none!important}
+.sec{margin-top:18px;padding-top:14px;border-top:2px dashed #cfd6e2}.sec h3{margin:0;font-size:17px}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:var(--panel);border:3px solid var(--edge);border-radius:10px;padding:6px 14px;box-shadow:0 4px 0 var(--edge);font-weight:700;display:flex;align-items:center;gap:8px}
+.pill b{font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:30px;font-weight:400;line-height:1}
+.coin{width:18px;height:18px;background:var(--gold);border:3px solid #b8860b;border-radius:4px;display:inline-block}
+main.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+#stage{position:relative;aspect-ratio:4/3.4;max-height:640px;width:100%;border:4px solid var(--edge);border-radius:14px;background:linear-gradient(#7fd6ff,#c9f0ff);overflow:hidden;touch-action:none;cursor:grab;box-shadow:0 6px 0 var(--edge)}
+#stage canvas{display:block;width:100%;height:100%}
+#hint{position:absolute;left:10px;bottom:10px;background:rgba(29,35,48,.75);color:#fff;font-size:13px;padding:4px 10px;border-radius:8px;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:700}
+#toasts{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 24px)}
+.toast{background:var(--panel);border:3px solid var(--edge);border-radius:12px;box-shadow:0 4px 0 var(--edge);padding:10px 16px;display:flex;gap:12px;align-items:center;max-width:420px;width:100%;animation:drop .4s cubic-bezier(.3,1.6,.5,1)}
+.toast .ic{width:44px;height:44px;flex:none;border:3px solid var(--edge);border-radius:8px;background:var(--gold);display:grid;place-items:center;font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:24px}
+.toast small{display:block;color:#5a6478;font-size:13px;font-weight:600}
+.toast strong{font-size:18px}
+@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+.pick{background:var(--panel);border:4px solid var(--edge);border-radius:14px;padding:18px;box-shadow:0 6px 0 var(--edge)}
+.pick p{margin:0 0 12px;color:#5a6478}
+#names{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+#names button{min-height:66px;border:3px solid var(--edge);border-radius:10px;background:var(--btn);color:var(--ink);font:inherit;font-size:18px;font-weight:700;cursor:pointer;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 5px 0 var(--edge);transition:transform .1s}
+#names button:hover{background:#fff}
+#names button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+#names button small{font-size:13px;font-weight:600;color:#5a6478}
+#names button.done{background:var(--go);color:#fff;cursor:default}
+#names button.done small{color:#eafff0}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ff7a00;outline-offset:3px}
+.lower .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.panel{background:var(--panel);border:4px solid var(--edge);border-radius:14px;padding:18px;box-shadow:0 6px 0 var(--edge)}
+ol{list-style:none;margin:0;padding:0}
+.lb li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.lb .rk{font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:26px;text-align:center}
+.lb .tr{height:14px;border:2px solid var(--edge);border-radius:4px;background:var(--btn);margin-top:3px}
+.lb .tr i{display:block;height:100%;background:var(--gold)}
+.lb .c{font-weight:700;display:flex;align-items:center;gap:6px}
+.today li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:2px dashed #cfd6e2}
+.today li span:last-child{color:#5a6478;white-space:nowrap}
+.late{color:var(--red);font-weight:700}
+.empty{color:#5a6478;margin:0}
+details{margin-top:20px}
+summary{cursor:pointer;font-size:18px;font-weight:700;min-height:32px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.tools input{font:inherit;font-size:16px;min-height:44px;border:3px solid var(--edge);border-radius:8px;padding:0 10px}
+.tools button,.chip button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border:3px solid var(--edge);border-radius:8px;background:var(--btn);cursor:pointer}
+.tools .warn{background:var(--red);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:flex;align-items:center;gap:4px;border:2px solid var(--edge);border-radius:8px;padding-left:10px;background:var(--btn)}
+.chip button{min-height:34px;border:0;background:transparent;color:#5a6478;padding:0 10px}
+.note{font-size:13px;color:#5a6478;margin:12px 0 0}
+#confirm{display:none;gap:8px;align-items:center}#confirm.show{display:flex}
+footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40px,#43a838 40px 80px);border-top:4px solid var(--edge);box-shadow:inset 0 14px 0 rgba(0,0,0,0),0 30px 0 var(--dirt)}
+.dirt{height:60px;background:repeating-linear-gradient(90deg,var(--dirt) 0 40px,#7b4f2d 40px 80px)}
+@media(max-width:820px){main.wrap,.lower .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div><h1>方块岛 · 上课签到</h1><p id="today"></p></div>
+    <div class="hud">
+      <div class="pill picker"><label for="selS">科目</label><select id="selS"></select><label for="selG">年级</label><select id="selG"></select><label for="selC">班级</label><select id="selC"></select></div>
+      <div class="pill">在线玩家 <b id="count">0/0</b></div>
+      <div class="pill"><span class="coin"></span>今日发出 <b id="coins">0</b></div>
+      <div class="pill" id="syncP" title="Google 表格同步状态"><i id="syncDot"></i><span id="syncT">表格未连接</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap band" style="padding-top:0">
+  <div id="stage"><div id="loading">方块岛加载中…</div><div id="toasts"></div><div id="hint">拖动转视角 · 点小人让他跳</div></div>
+  <section class="pick">
+    <h2>谁来上课了？</h2>
+    <p id="clsName">点名字，这位同学就会从天上掉进方块岛。</p>
+    <div id="names"></div>
+  </section>
+</main>
+
+<section class="band lower" style="padding-top:0">
+  <div class="wrap">
+    <div class="panel"><h2>方块币排行榜</h2><ol class="lb" id="lb"></ol></div>
+    <div class="panel"><h2>今天的玩家</h2><ol class="today" id="list"></ol></div>
+  </div>
+  <div class="wrap">
+    <details class="panel">
+      <summary>老师设置</summary>
+      <div class="sec" style="margin-top:8px;border:0;padding-top:0"><h3>连接 Google 表格</h3>
+        <form class="tools" id="apif"><input id="api" placeholder="https://script.google.com/macros/s/…/exec" style="flex:1 1 320px" autocomplete="off"><button type="submit">连接</button><button type="button" id="reload">重新读取名单</button></form>
+        <p class="note" id="apiMsg">连接后，名单以表格的“名单”页为准，每次签到会自动写进“出勤”页。</p>
+      </div>
+      <div class="tools"><label for="start">上课时间</label><input id="start" type="time" value="15:00"><span class="note" style="margin:0">迟到超过 10 分钟会标记</span></div>
+      <form class="tools local" id="addf">
+        <input id="newname" placeholder="学生名字" maxlength="8" autocomplete="off">
+        <button type="submit">添加学生</button>
+      </form>
+      <div class="tools">
+        <button type="button" id="undo">撤销上一个</button>
+        <button type="button" class="warn" id="reset">清空今天</button>
+        <span id="confirm">确定清空？<button type="button" class="warn" id="yes">确定</button><button type="button" id="no">取消</button></span>
+      </div>
+      <div class="chips local" id="chips"></div>
+      <div class="sec local"><h3>班级管理</h3>
+        <form class="tools" id="addc"><input id="cS" placeholder="科目，如 数学" maxlength="10"><input id="cG" placeholder="年级，如 三年级" maxlength="10"><input id="cL" placeholder="班级，如 周三 4pm" maxlength="16"><button type="submit">新增班级</button><button type="button" class="warn" id="delc">删除当前班级</button></form>
+        <span id="confirmC" style="display:none" class="tools">确定删除这个班级和它的名单？<button type="button" class="warn" id="yesC">确定</button><button type="button" id="noC">取消</button></span>
+      </div>
+      <div class="sec local"><h3>从 Excel / 表格批量导入</h3>
+        <p class="note" style="margin-top:4px">每行一个学生，四栏依次是：科目、年级、班级、学生名字。可以直接从 Excel 复制粘贴，也可以用逗号分隔。已有的班级会补上新学生，没有的班级会自动新建。</p>
+        <textarea id="bulk" placeholder="数学	三年级	周三 4pm	陈小明&#10;数学	三年级	周三 4pm	林欣怡&#10;英文	四年级	周四 5pm	黄嘉豪"></textarea>
+        <div class="tools"><button type="button" id="doBulk">导入</button><span class="note" id="bulkMsg" style="margin:0"></span></div>
+      </div>
+      <div class="sec"><h3>出勤记录</h3>
+        <div class="tools"><button type="button" id="absent">下课：把缺席的写进表格</button><button type="button" id="copyToday">复制今天这个班的出勤</button><button type="button" id="copyAll">复制所有记录</button><span class="note" id="copyMsg" style="margin:0"></span></div>
+        <p class="note">复制出来的是表格格式，可以直接贴进 Excel、Google 表格或你们的点名系统。</p>
+      </div>
+      <p class="note">记录只保存在这台电脑的浏览器里。</p>
+    </details>
+  </div>
+</section>
+<footer></footer><div class="dirt"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const KEY='tuition-primary-v3';
+const DEFAULT_API='';
+const COLORS=['#ff4d4d','#21c55d','#3b82f6','#ff9f1c','#a855f7','#ec4899','#14b8a6','#eab308','#6366f1','#f97316'];
+const SKINS=['#ffd7a8','#f1c27d','#e0ac69','#c68642','#ffe0bd'];
+const HATS=['棒球帽','皇冠','派对帽','耳机','方块头盔','什么都不戴'];
+const ACH=[['准时到达','比上课铃还快'],['方块勇士','今天也来闯关'],['学习矿工','挖到知识矿石'],['建筑大师','今天要搭出好成绩'],['跳跃高手','跳过所有难题'],['宝箱猎人','今天有惊喜'],['冒险家','新关卡已解锁'],['红石脑袋','思路一通百通']];
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const mk=(names,off)=>names.map((n,i)=>({id:'p'+(off+i),name:n,color:COLORS[(off+i)%COLORS.length],skin:SKINS[(off+i)%SKINS.length]}));
+if(!S||!S.classes)S={classes:[
+  {id:'c1',subject:'英语',grade:'Year 3',label:'英语班',roster:mk(['潘佳芊','余根财','林玥怡','庄禹泓','杜品昊','卡迪佳','林哲樑','刘鈊乐','陈雯敏'],0)}
+],log:{},cur:'c1',start:'15:00'};
+const cls=()=>S.classes.find(c=>c.id===S.cur)||S.classes[0]||(S.classes[0]={id:'c'+Date.now().toString(36),subject:'未分类',grade:'',label:'新班级',roster:[]});
+Object.defineProperty(S,'roster',{get:()=>cls().roster,set:v=>{cls().roster=v},enumerable:false,configurable:true});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const today=()=>dkey(new Date());
+const lkey=d=>d+'|'+cls().id;
+const todayLog=()=>S.log[lkey(today())]||(S.log[lkey(today())]=[]);
+const total=id=>{const n=(byId(id)||{}).name;return Object.values(S.log).flat().filter(r=>r.name===n).reduce((a,r)=>a+r.pts,0)};
+const streak=id=>{let n=0,d=new Date();while(true){const l=S.log[lkey(dkey(d))];if(l&&l.some(r=>r.id===id)){n++;d.setDate(d.getDate()-1)}else return n}};
+const byId=id=>S.roster.find(s=>s.id===id);
+const now=new Date();
+$('today').textContent=(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+'日一二三四五六'[now.getDay()]+' · 服务器已开启';
+$('start').value=S.start||'15:00';$('start').onchange=e=>{S.start=e.target.value;save()};
+
+function render(){
+  const L=todayLog(),done=new Map(L.map(r=>[r.id,r]));
+  $('names').innerHTML=S.roster.map(s=>{const r=done.get(s.id);return `<button id="n-${s.id}" data-id="${s.id}" class="${r?'done':''}">${esc(s.name)}<small>${r?'已进入 '+r.time:'点我进入'}</small></button>`}).join('');
+  const n=S.roster.filter(s=>done.has(s.id)).length;
+  $('count').textContent=n+'/'+S.roster.length;
+  $('coins').textContent=L.reduce((a,r)=>a+r.pts,0);
+  const rk=S.roster.map(s=>({s,t:total(s.id)})).sort((a,b)=>b.t-a.t).slice(0,6),mx=Math.max(1,...rk.map(r=>r.t));
+  $('lb').innerHTML=rk.map((r,i)=>`<li><span class="rk">${i+1}</span><span><b>${esc(r.s.name)}</b><div class="tr"><i style="width:${r.t/mx*100}%"></i></div></span><span class="c"><span class="coin"></span>${r.t}</span></li>`).join('');
+  $('list').innerHTML=L.length?L.map((r,i)=>{const s=byId(r.id);return s?`<li><span>${i+1}. ${esc(s.name)} ${r.late?'<span class="late">迟到</span>':''}</span><span>${r.time} · ${esc(r.hat)}</span></li>`:''}).join(''):'<p class="empty">还没有玩家进入，第一个进来的有额外方块币。</p>';
+  $('chips').innerHTML=S.roster.map(s=>`<span class="chip">${esc(s.name)}<button data-del="${s.id}" aria-label="删除 ${esc(s.name)}">删除</button></span>`).join('');
+}
+function toast(ic,small,big){
+  const t=document.createElement('div');t.className='toast';
+  t.innerHTML=`<div class="ic">${esc(ic)}</div><div><small>${esc(small)}</small><strong>${esc(big)}</strong></div>`;
+  $('toasts').appendChild(t);setTimeout(()=>t.remove(),3600);
+  while($('toasts').children.length>3)$('toasts').firstChild.remove();
+}
+let ac;
+function blip(seq){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)})}catch(e){}}
+
+let spawn=()=>{},rebuild=()=>{};
+function checkIn(id){
+  const L=todayLog();if(L.some(r=>r.id===id))return;const s=byId(id);if(!s)return;
+  const d=new Date(),time=pad(d.getHours())+':'+pad(d.getMinutes());
+  const [h,m]=(S.start||'15:00').split(':').map(Number);
+  const late=d.getHours()*60+d.getMinutes()>h*60+m+10;
+  let pts=late?5:10;const rank=L.length;if(rank<3)pts+=[5,3,2][rank];
+  const st=streak(id)+1;if(st>1)pts+=Math.min(st,5);
+  const hat=HATS[Math.floor(Math.random()*HATS.length)];
+  const a=ACH[Math.floor(Math.random()*ACH.length)];
+  L.push({id,name:s.name,time,pts,hat,late});save();render();
+  const c=cls(),base=today()+'|'+c.subject+'|'+c.grade+'|'+c.label+'|'+s.name;
+  queueSync({add:[{id:base+'|in',date:today(),subject:c.subject,grade:c.grade,label:c.label,name:s.name,time,status:late?'迟到':'出席',pts}],del:[base+'|absent']});
+  blip([392,523,659,784]);
+  spawn(s,hat,L.length-1);
+  setTimeout(()=>{
+    toast('币','成就解锁：'+a[0]+' · '+a[1],s.name+' +'+pts+' 方块币');
+    if(rank<3)toast(['1','2','3'][rank],'早到奖励','第 '+(rank+1)+' 个进入方块岛');
+    if(st>1)toast(st,'连续签到','已经连续 '+st+' 天');
+    if(L.length===S.roster.length)toast('全','全员到齐','今天所有人都上线了！');
+  },reduce?0:1100);
+}
+$('names').onclick=e=>{const b=e.target.closest('button[data-id]');if(b&&!b.classList.contains('done'))checkIn(b.dataset.id)};
+$('addf').onsubmit=e=>{e.preventDefault();const v=$('newname').value.trim();if(!v)return;const i=S.roster.length;S.roster.push({id:'p'+Date.now().toString(36)+i,name:v,color:COLORS[i%COLORS.length],skin:SKINS[i%SKINS.length]});$('newname').value='';save();render()};
+function picker(){
+  const C=S.classes,c=cls();
+  const subs=[...new Set(C.map(x=>x.subject))],grs=[...new Set(C.filter(x=>x.subject===c.subject).map(x=>x.grade))];
+  const opt=(v,t,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(t)}</option>`;
+  $('selS').innerHTML=subs.map(v=>opt(v,v||'未填',v===c.subject)).join('');
+  $('selG').innerHTML=grs.map(v=>opt(v,v||'未填',v===c.grade)).join('');
+  $('selC').innerHTML=C.filter(x=>x.subject===c.subject&&x.grade===c.grade).map(x=>opt(x.id,x.label||'未命名',x.id===c.id)).join('');
+  $('clsName').textContent=c.subject+' · '+c.grade+' · '+c.label+'：点名字，这位同学就会从天上掉进方块岛。';
+}
+function go(id){S.cur=id;save();picker();render();rebuild()}
+$('selS').onchange=e=>{const x=S.classes.find(c=>c.subject===e.target.value);if(x)go(x.id)};
+$('selG').onchange=e=>{const c=cls(),x=S.classes.find(k=>k.subject===c.subject&&k.grade===e.target.value);if(x)go(x.id)};
+$('selC').onchange=e=>go(e.target.value);
+$('addc').onsubmit=e=>{e.preventDefault();const sub=$('cS').value.trim(),gr=$('cG').value.trim(),lb=$('cL').value.trim();if(!sub||!lb)return;const id='c'+Date.now().toString(36);S.classes.push({id,subject:sub,grade:gr,label:lb,roster:[]});['cS','cG','cL'].forEach(k=>$(k).value='');go(id)};
+$('delc').onclick=()=>{$('confirmC').style.display='flex'};
+$('noC').onclick=()=>{$('confirmC').style.display='none'};
+$('yesC').onclick=()=>{S.classes=S.classes.filter(c=>c.id!==S.cur);$('confirmC').style.display='none';go((S.classes[0]||cls()).id)};
+$('doBulk').onclick=()=>{
+  let added=0,made=0;const seen=new Set(S.classes.flatMap(c=>c.roster.map(r=>c.id+'|'+r.name)));
+  $('bulk').value.split(/\r?\n/).forEach(line=>{
+    const f=line.split(/\t|,|，/).map(x=>x.trim());if(f.length<4||!f[3]||f[0]==='科目')return;
+    let c=S.classes.find(x=>x.subject===f[0]&&x.grade===f[1]&&x.label===f[2]);
+    if(!c){c={id:'c'+Date.now().toString(36)+made,subject:f[0],grade:f[1],label:f[2],roster:[]};S.classes.push(c);made++}
+    if(seen.has(c.id+'|'+f[3]))return;seen.add(c.id+'|'+f[3]);
+    const i=c.roster.length;c.roster.push({id:'p'+Date.now().toString(36)+added,name:f[3].slice(0,10),color:COLORS[i%COLORS.length],skin:SKINS[i%SKINS.length]});added++;
+  });
+  save();picker();render();rebuild();
+  $('bulkMsg').textContent='导入了 '+added+' 个学生'+(made?'，新建 '+made+' 个班级':'')+'。';if(added)$('bulk').value='';
+};
+function rowsFor(date,c){const L=S.log[date+'|'+c.id]||[];const m=new Map(L.map(r=>[r.id,r]));return c.roster.map(s=>{const r=m.get(s.id);return [date,c.subject,c.grade,c.label,s.name,r?r.time:'',r?(r.late?'迟到':'出席'):'缺席']})}
+async function copy(rows){
+  const txt=[['日期','科目','年级','班级','学生','签到时间','状态'],...rows].map(r=>r.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(txt);$('copyMsg').textContent='已复制 '+rows.length+' 行，去 Excel 或表格里粘贴就行。'}
+  catch(e){$('bulk').value=txt;$('copyMsg').textContent='浏览器不让直接复制，已经放进上面的输入框，请手动全选复制。'}
+}
+$('copyToday').onclick=()=>copy(rowsFor(today(),cls()));
+$('copyAll').onclick=()=>{const rows=[];Object.keys(S.log).sort().forEach(k=>{const [d,id]=k.split('|');const c=S.classes.find(x=>x.id===id);if(c&&S.log[k].length)rows.push(...rowsFor(d,c))});copy(rows)};
+$('chips').onclick=e=>{const id=e.target.dataset.del;if(!id)return;S.roster=S.roster.filter(s=>s.id!==id);save();render();rebuild()};
+$('undo').onclick=()=>{const L=todayLog();if(!L.length)return;const r=L.pop();queueSync({del:[rid(r.name)+'|in']});save();render();rebuild()};
+$('reset').onclick=()=>$('confirm').classList.add('show');
+$('no').onclick=()=>$('confirm').classList.remove('show');
+$('yes').onclick=()=>{queueSync({del:todayLog().map(r=>rid(r.name)+'|in')});S.log[lkey(today())]=[];save();render();rebuild();$('confirm').classList.remove('show')};
+/* ---------- Google Sheet sync ---------- */
+const rid=name=>{const c=cls();return today()+'|'+c.subject+'|'+c.grade+'|'+c.label+'|'+name};
+const hash=t=>{let h=5381;for(const ch of t)h=(h*33+ch.codePointAt(0))>>>0;return h.toString(36)};
+S.outbox=S.outbox||{add:[],del:[]};S.api=S.api||DEFAULT_API;
+function setSync(cls_,t){$('syncP').className='pill '+cls_;$('syncT').textContent=t}
+function queueSync(o){if(!S.api)return;(o.add||[]).forEach(r=>{S.outbox.del=S.outbox.del.filter(x=>x!==r.id);S.outbox.add.push(r)});(o.del||[]).forEach(id=>{const had=S.outbox.add.length;S.outbox.add=S.outbox.add.filter(r=>r.id!==id);if(S.outbox.add.length===had)S.outbox.del.push(id)});save();flush()}
+let flushing=false;
+async function flush(){
+  if(!S.api){setSync('','表格未连接');return}
+  const n=S.outbox.add.length+S.outbox.del.length;
+  if(!n){setSync('ok','表格已同步');return}
+  if(flushing)return;flushing=true;setSync('wait','正在写入 '+n+' 条…');
+  const body={add:S.outbox.add.slice(),del:S.outbox.del.slice()};
+  try{
+    const r=await fetch(S.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    const j=await r.json();if(!j.ok)throw 0;
+    S.outbox.add=S.outbox.add.filter(x=>!body.add.includes(x));S.outbox.del=S.outbox.del.filter(x=>!body.del.includes(x));save();
+    flushing=false;flush();
+  }catch(e){flushing=false;setSync('err','待写入 '+n+' 条，稍后自动重试')}
+}
+setInterval(flush,20000);addEventListener('online',flush);
+async function loadRoster(){
+  document.body.classList.toggle('remote',!!S.api);
+  if(!S.api){flush();return}
+  setSync('wait','正在读取名单…');
+  try{
+    const r=await fetch(S.api);const j=await r.json();if(!j.ok||!Array.isArray(j.roster))throw 0;
+    const map=new Map();
+    j.roster.forEach(row=>{const [sub,gr,lb,nm]=row.map(x=>String(x||'').trim());if(!sub||!nm)return;const k=sub+'|'+gr+'|'+lb;
+      if(!map.has(k))map.set(k,{id:'c'+hash(k),subject:sub,grade:gr,label:lb,roster:[]});const c=map.get(k);
+      if(!c.roster.some(x=>x.name===nm)){const i=c.roster.length;c.roster.push({id:'p'+hash(k+'|'+nm),name:nm.slice(0,10),color:COLORS[i%COLORS.length],skin:SKINS[i%SKINS.length]})}});
+    if(!map.size)throw 1;
+    const keep=S.cur;S.classes=[...map.values()];if(!S.classes.some(c=>c.id===keep))S.cur=S.classes[0].id;
+    save();picker();render();rebuild();
+    $('apiMsg').textContent='已连接：读到 '+S.classes.length+' 个班、'+S.classes.reduce((a,c)=>a+c.roster.length,0)+' 个学生。名单请在表格的“名单”页修改。';
+    flush();
+  }catch(e){setSync('err','连不上表格');$('apiMsg').textContent=e===1?'连上了，但“名单”页是空的。':'连不上表格。请确认网址以 /exec 结尾、部署时“谁可以访问”选了“任何人”，并且是用 GitHub 上的网址打开本页（Claude 里打开时浏览器不允许连外部网站）。'}
+}
+$('api').value=S.api;
+$('apif').onsubmit=e=>{e.preventDefault();const v=$('api').value.trim();if(v&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)){$('apiMsg').textContent='网址不对：应该是 https://script.google.com/…/exec';return}S.api=v;save();loadRoster()};
+$('reload').onclick=loadRoster;
+$('absent').onclick=()=>{
+  if(!S.api){$('copyMsg').textContent='先连接 Google 表格。';return}
+  const L=todayLog(),done=new Set(L.map(r=>r.id)),c=cls();
+  const add=S.roster.filter(s=>!done.has(s.id)).map(s=>({id:rid(s.name)+'|absent',date:today(),subject:c.subject,grade:c.grade,label:c.label,name:s.name,time:'',status:'缺席',pts:0}));
+  queueSync({add});$('copyMsg').textContent='已提交 '+add.length+' 个缺席记录。';
+};
+
+picker();render();loadRoster();
+
+const T=window.THREE;
+if(!T){$('loading').textContent='3D 没加载出来，点名照样可以用。'}
+else{
+$('loading').remove();
+const stage=$('stage');
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+stage.prepend(R.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0x8fdcff);scene.fog=new T.Fog(0x8fdcff,28,55);
+const cam=new T.PerspectiveCamera(42,1,.1,120);
+scene.add(new T.HemisphereLight(0xffffff,0x5a8a3a,.7));
+const sun=new T.DirectionalLight(0xffffff,.75);sun.position.set(8,14,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12});scene.add(sun);
+const L=c=>new T.MeshLambertMaterial({color:c});
+const box=new T.BoxGeometry(1,1,1);
+// terrain: island 18x18
+const N=18,H=[];
+const grassTop=L(0x5cc84a),dirt=L(0x8a5a34),stone=L(0x9aa3ad),sand=L(0xf2d98b),water=new T.MeshLambertMaterial({color:0x3aa7ff,transparent:true,opacity:.85});
+const blocks=[];
+for(let x=0;x<N;x++)for(let z=0;z<N;z++){
+  const cx=x-N/2+.5,cz=z-N/2+.5,dd=Math.hypot(cx,cz);
+  if(dd>N/2-.3)continue;
+  let h=0;
+  if(dd>N/2-1.6)h=-1;
+  else if(dd>5.6)h=Math.round(Math.max(0,Math.sin(x*.9)+Math.cos(z*.8)))*1;
+  H[x+','+z]=h;
+  blocks.push([cx,h,cz,h<0?sand:grassTop]);
+  for(let y=h-1;y>=-3;y--)blocks.push([cx,y,cz,y<-1?stone:dirt]);
+}
+const groups=new Map();blocks.forEach(b=>{if(!groups.has(b[3]))groups.set(b[3],[]);groups.get(b[3]).push(b)});
+const m4=new T.Matrix4();
+groups.forEach((arr,mat)=>{const im=new T.InstancedMesh(box,mat,arr.length);arr.forEach((b,i)=>{m4.makeTranslation(b[0],b[1],b[2]);im.setMatrixAt(i,m4)});im.receiveShadow=true;im.castShadow=mat===grassTop;scene.add(im)});
+const sea=new T.Mesh(new T.PlaneGeometry(120,120),water);sea.rotation.x=-Math.PI/2;sea.position.y=-1.2;scene.add(sea);
+// trees
+const cube=(w,h,d,c,x,y,z,p)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),L(c));m.position.set(x,y,z);m.castShadow=true;(p||scene).add(m);return m};
+[[6,0,-2],[-6,0,3],[3,0,6.2],[-3,0,-6.3],[6.5,0,4]].forEach(([x,,z])=>{
+  const h=(H[(Math.round(x+N/2-.5))+','+(Math.round(z+N/2-.5))]||0)+.5;
+  cube(.6,2.4,.6,0x7a4b26,x,h+1.2,z);cube(2.2,1.6,2.2,0x2f9e44,x,h+2.8,z);cube(1.2,.8,1.2,0x3fb950,x,h+3.9,z);
+});
+// spawn pad
+const pad3=cube(2.4,.2,2.4,0xffffff,0,.6,0);pad3.material=L(0xdde3ec);
+const ring=new T.Mesh(new T.TorusGeometry(1.25,.09,6,24),new T.MeshBasicMaterial({color:0x21c55d}));ring.rotation.x=-Math.PI/2;ring.position.y=.72;scene.add(ring);
+// chest + sign
+cube(1,.8,.7,0xb7791f,-2.5,.9,2.3);cube(1.04,.12,.74,0xffc93c,-2.5,1.05,2.3);
+const signCv=document.createElement('canvas');signCv.width=256;signCv.height=128;{const x=signCv.getContext('2d');x.fillStyle='#c58b4c';x.fillRect(0,0,256,128);x.fillStyle='#3b2414';x.font='bold 44px "ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('今天也加油',128,64)}
+cube(.15,1.4,.15,0x7a4b26,2.8,1.2,2.6);const sg=new T.Mesh(new T.BoxGeometry(1.8,.9,.12),[L(0xc58b4c),L(0xc58b4c),L(0xc58b4c),L(0xc58b4c),new T.MeshLambertMaterial({map:new T.CanvasTexture(signCv)}),L(0xc58b4c)]);sg.position.set(2.8,2.1,2.6);sg.castShadow=true;scene.add(sg);
+// clouds
+const clouds=new T.Group();scene.add(clouds);
+for(let i=0;i<6;i++){const g=new T.Group();cube(3,.8,2,0xffffff,0,0,0,g);cube(1.6,.8,1.2,0xffffff,.6,.6,0,g);const a=i/6*Math.PI*2;g.position.set(Math.cos(a)*14,9+i%3,Math.sin(a)*14);clouds.add(g)}
+
+function faceTex(skin){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=skin;x.fillRect(0,0,64,64);x.fillStyle='#1d2330';x.fillRect(16,22,8,12);x.fillRect(40,22,8,12);x.fillRect(20,44,24,5);x.fillRect(16,40,5,5);x.fillRect(43,40,5,5);x.fillStyle='#ff9aa2';x.fillRect(8,36,8,5);x.fillRect(48,36,8,5);const t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;return t}
+function nameTag(text){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=72;x.font='bold 40px "PingFang SC","Microsoft YaHei",sans-serif';const w=Math.min(250,x.measureText(text).width+28);x.fillStyle='rgba(29,35,48,.8)';x.fillRect((256-w)/2,8,w,56);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,38);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp.scale.set(1.9,.53,1);sp.renderOrder=3;return sp}
+function bubble(text){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=320;c.height=90;x.font='bold 36px "PingFang SC","Microsoft YaHei",sans-serif';const w=Math.min(314,x.measureText(text).width+30);x.fillStyle='#fff';x.strokeStyle='#1d2330';x.lineWidth=5;x.fillRect((320-w)/2,6,w,62);x.strokeRect((320-w)/2,6,w,62);x.fillStyle='#1d2330';x.textAlign='center';x.textBaseline='middle';x.fillText(text,160,38);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp.scale.set(2.6,.73,1);sp.renderOrder=4;return sp}
+function avatar(s,hat){
+  const g=new T.Group(),skin=L(s.skin),shirt=L(new T.Color(s.color)),pants=L(0x2b3a67);
+  const part=(w,h,d,m,x,y,z,par)=>{const p=new T.Mesh(new T.BoxGeometry(w,h,d),m);p.position.set(x,y,z);p.castShadow=true;(par||g).add(p);return p};
+  const pivot=(x,y)=>{const p=new T.Group();p.position.set(x,y,0);g.add(p);return p};
+  const lL=pivot(-.17,.7),lR=pivot(.17,.7),aL=pivot(-.5,1.45),aR=pivot(.5,1.45);
+  part(.32,.7,.32,pants,0,-.35,0,lL);part(.32,.7,.32,pants,0,-.35,0,lR);
+  part(.25,.7,.3,shirt,0,-.3,0,aL);part(.25,.7,.3,shirt,0,-.3,0,aR);
+  part(.25,.18,.3,skin,0,-.72,0,aL);part(.25,.18,.3,skin,0,-.72,0,aR);
+  part(.72,.8,.4,shirt,0,1.1,0);
+  const ft=faceTex(s.skin);
+  const head=new T.Mesh(new T.BoxGeometry(.62,.62,.62),[skin,skin,skin,skin,new T.MeshLambertMaterial({map:ft}),skin]);head.position.y=1.82;head.castShadow=true;g.add(head);
+  const hc=new T.Color(s.color).offsetHSL(.5,0,0);
+  if(hat==='棒球帽'){part(.66,.2,.66,L(hc),0,2.2,0);part(.66,.06,.35,L(hc),0,2.12,.45)}
+  else if(hat==='皇冠'){part(.66,.18,.66,L(0xffc93c),0,2.22,0);[-1,0,1].forEach(i=>part(.14,.18,.14,L(0xffc93c),i*.24,2.38,.26))}
+  else if(hat==='派对帽'){const c=new T.Mesh(new T.ConeGeometry(.24,.55,4),L(hc));c.position.y=2.4;c.rotation.y=Math.PI/4;g.add(c)}
+  else if(hat==='耳机'){part(.7,.1,.14,L(0x1d2330),0,2.18,0);part(.12,.26,.26,L(hc),-.36,1.85,0);part(.12,.26,.26,L(hc),.36,1.85,0)}
+  else if(hat==='方块头盔'){part(.7,.36,.7,L(0x9aa3ad),0,2.06,-.02);part(.7,.12,.1,L(0x9aa3ad),0,1.92,.32)}
+  const tag=nameTag(s.name);tag.position.y=2.95;g.add(tag);g.scale.setScalar(1.3);
+  g.userData={lL,lR,aL,aR,head,id:s.id,tx:0,tz:0,wait:Math.random()*2,vy:0,jump:0,bub:null,bubT:0,phase:Math.random()*6};
+  return g;
+}
+const hAt=(x,z)=>{const k=Math.round(x+N/2-.5)+','+Math.round(z+N/2-.5);return (H[k]??-1)+.5};
+const walkable=(x,z)=>Math.hypot(x,z)<5.4;
+let people=[];
+function place(s,hat,i,drop){
+  const g=avatar(s,hat);
+  const a=i*2.4,r=drop?0:1.6+(i%4)*.9;
+  g.position.set(Math.cos(a)*r,drop?14:hAt(Math.cos(a)*r,Math.sin(a)*r),Math.sin(a)*r);
+  g.rotation.y=Math.random()*6;
+  if(drop){g.userData.drop=true;g.userData.vy=0}
+  scene.add(g);people.push(g);return g;
+}
+let dust=[];
+function puff(p,cols){for(let i=0;i<(reduce?0:18);i++){const m=new T.Mesh(new T.BoxGeometry(.18,.18,.18),new T.MeshBasicMaterial({color:cols[i%cols.length]}));m.position.copy(p);scene.add(m);const a=Math.random()*6.28;dust.push({m,v:new T.Vector3(Math.cos(a)*2.5,Math.random()*3+1,Math.sin(a)*2.5),life:1})}}
+let beam=null;
+spawn=(s,hat,i)=>{
+  if(beam)scene.remove(beam);
+  beam=new T.Mesh(new T.CylinderGeometry(1,1,16,12,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,side:T.DoubleSide}));beam.position.y=8.6;beam.userData.t=1.6;scene.add(beam);
+  const g=place(s,hat,i,true);
+  g.userData.onLand=()=>{puff(new T.Vector3(g.position.x,.8,g.position.z),[0xffffff,0xffc93c,new T.Color(s.color).getHex()]);blip([196,262]);say(g,'我来上课啦！')};
+  if(reduce){g.position.y=hAt(0,0)+.2;g.userData.drop=false;g.userData.onLand()}
+};
+rebuild=()=>{people.forEach(p=>scene.remove(p));people=[];todayLog().forEach((r,i)=>{const s=byId(r.id);if(s)place(s,r.hat,i,false)})};
+rebuild();
+const LINES=['我准备好了！','今天要拿满分','老师好！','冲冲冲','我作业写完了','耶！','举手！我会！','嘿嘿'];
+function say(g,t){const u=g.userData;if(u.bub)g.remove(u.bub);u.bub=bubble(t);u.bub.position.y=3.7;g.add(u.bub);u.bubT=2.2}
+
+// camera orbit
+let yaw=.7,pitch=.78,dist=23,drag=null,moved=0;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.008;pitch=Math.max(.25,Math.min(1.2,pitch+dy*.006));drag={x:e.clientX,y:e.clientY}});
+const ray=new T.Raycaster(),mv=new T.Vector2();
+stage.addEventListener('pointerup',e=>{drag=null;if(moved>6)return;const r=stage.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
+  const hit=ray.intersectObjects(people,true)[0];if(!hit)return;let o=hit.object;while(o.parent&&!people.includes(o))o=o.parent;
+  if(people.includes(o)&&!o.userData.drop){o.userData.vy=6;o.userData.jump=1;say(o,LINES[Math.floor(Math.random()*LINES.length)]);blip([523,784])}});
+stage.addEventListener('pointercancel',()=>drag=null);
+const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;dist=w<500?30:23;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  if(!drag&&!reduce)yaw+=dt*.05;
+  cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+1,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,0,0);
+  clouds.rotation.y=t*.02;ring.rotation.z=t;ring.material.color.setHSL(.38,.7,.45+Math.sin(t*4)*.1);
+  if(beam){beam.userData.t-=dt;beam.material.opacity=Math.max(0,beam.userData.t/1.6*.4);if(beam.userData.t<=0){scene.remove(beam);beam=null}}
+  people.forEach(g=>{
+    const u=g.userData;
+    if(u.drop){u.vy-=22*dt;g.position.y+=u.vy*dt;g.rotation.y+=dt*6;const fl=hAt(g.position.x,g.position.z);if(g.position.y<=fl){g.position.y=fl;u.drop=false;u.vy=4;u.jump=1;u.onLand&&u.onLand()}return}
+    if(u.jump){u.vy-=18*dt;g.position.y+=u.vy*dt;const fl=hAt(g.position.x,g.position.z);if(g.position.y<=fl){g.position.y=fl;u.jump=0;u.vy=0}}
+    let moving=false;
+    if(!reduce){
+      u.wait-=dt;
+      if(u.wait<=0){const dx=u.tx-g.position.x,dz=u.tz-g.position.z,d=Math.hypot(dx,dz);
+        if(d<.15){u.wait=1+Math.random()*3;let a,r;do{a=Math.random()*6.28;r=Math.random()*5}while(!walkable(Math.cos(a)*r,Math.sin(a)*r));u.tx=Math.cos(a)*r;u.tz=Math.sin(a)*r}
+        else{const sp=1.4*dt;g.position.x+=dx/d*Math.min(sp,d);g.position.z+=dz/d*Math.min(sp,d);const ty=Math.atan2(dx,dz);g.rotation.y+=((ty-g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*.15;moving=true;if(!u.jump)g.position.y=hAt(g.position.x,g.position.z)}}
+    }
+    const sw=moving?Math.sin(t*10+u.phase)*.7:(u.jump?.9:0);
+    u.lL.rotation.x=sw;u.lR.rotation.x=-sw;u.aL.rotation.x=-sw;u.aR.rotation.x=u.jump?-2.6:sw;
+    if(u.bub){u.bubT-=dt;if(u.bubT<=0){g.remove(u.bub);u.bub=null}}
+  });
+  dust=dust.filter(d=>{d.life-=dt;d.v.y-=9*dt;d.m.position.addScaledVector(d.v,dt);d.m.scale.setScalar(Math.max(.01,d.life));if(d.life<=0){scene.remove(d.m);return false}return true});
+  R.render(scene,cam);requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+}
+}
+</script>
+</body>
+</html>

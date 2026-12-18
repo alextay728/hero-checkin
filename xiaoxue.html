@@ -160,9 +160,16 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const mk=(names,off)=>names.map((n,i)=>({id:'p'+(off+i),name:n,color:COLORS[(off+i)%COLORS.length],skin:SKINS[(off+i)%SKINS.length]}));
-if(!S||!S.classes)S={classes:[
-  {id:'c1',subject:'英语',grade:'Year 3',label:'英语班',roster:mk(['潘佳芊','余根财','林玥怡','庄禹泓','杜品昊','卡迪佳','林哲樑','刘鈊乐','陈雯敏'],0)}
-],log:{},cur:'c1',start:'15:00'};
+const DEFAULT_CLASSES=[
+  ['英语','Year 3','英语班',['潘佳芊','余根财','林玥怡','庄禹泓','杜品昊','卡迪佳','林哲樑','刘鈊乐','陈雯敏']],
+  ['英语','Year 4','英语班',['刘蕊函','黄宇帆','张梓轩','雷德敬','黄慧恩','潘慧敏','江欣怡','蔡伟颉','钱语妍','周玉萍','江登洋','吴佳芊','张伽杰','黄彩栎','张齐程','张宁轸']]
+];
+if(!S||!S.classes)S={classes:[],log:{},cur:'c1',start:'15:00'};
+DEFAULT_CLASSES.forEach(([sub,gr,lb,names],k)=>{
+  let c=S.classes.find(x=>x.subject===sub&&x.grade===gr&&x.label===lb);
+  if(!c){c={id:k?'c'+(k+1)+'d':'c1',subject:sub,grade:gr,label:lb,roster:[]};S.classes.push(c)}
+  names.forEach(n=>{if(!c.roster.some(r=>r.name===n)){const i=c.roster.length;c.roster.push({id:'p'+k+'_'+i+'_'+n,name:n,color:COLORS[i%COLORS.length],skin:SKINS[i%SKINS.length]})}});
+});
 const cls=()=>S.classes.find(c=>c.id===S.cur)||S.classes[0]||(S.classes[0]={id:'c'+Date.now().toString(36),subject:'未分类',grade:'',label:'新班级',roster:[]});
 Object.defineProperty(S,'roster',{get:()=>cls().roster,set:v=>{cls().roster=v},enumerable:false,configurable:true});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};

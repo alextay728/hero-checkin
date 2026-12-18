@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>小学方块签到</title>
-<meta name="claude:search" content="给小学生上课点名用的 3D 方块岛签到页，老师一个人在大屏上操作，选科目、年级和班级就会带出学生名单。点名字后，一个原创的大头可爱潮玩风小人从天而降，戴着猫耳帽、兔耳朵等配饰在岛上走动；点小人的头、肚子、手、脚、耳朵会有不同动作、音效和语音。老师可以为学生加分扣分，记录课堂表现，有排行榜并可同步到 Google 表格。">
+<meta name="claude:search" content="给小学生上课点名用的 3D 方块岛签到页，老师一个人在大屏上操作，选科目、年级和班级就会带出学生名单。点名字后，一个原创的大头可爱潮玩风小人从天而降，戴着猫耳帽、兔耳朵等配饰在岛上走动；点小人的头、肚子、手、脚、耳朵会有不同动作、音效和语音。老师可以为学生加分扣分，记录课堂表现，有排行榜和 Top 3 领奖台颁奖典礼，并可同步到 Google 表格。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
 <style>
@@ -63,6 +63,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 #names button.sel{outline:4px solid #ff7a00;outline-offset:2px}
 #names button .sc{font-weight:800}#names button .sc.neg{color:#ffd9d9}
 .lb .c .pp{font-size:13px;color:#5a6478;font-weight:600}
+.tools .gold{background:var(--gold)}
+#awardB{position:absolute;left:0;right:0;bottom:70px;text-align:center;font-family:"ZCOOL QingKe HuangYou",sans-serif;font-size:clamp(28px,4.5vw,50px);color:#fff;text-shadow:0 4px 0 var(--edge),3px 0 0 var(--edge),-3px 0 0 var(--edge),0 -3px 0 var(--edge);pointer-events:none;opacity:0;transform:scale(1.5);transition:all .35s cubic-bezier(.3,1.6,.5,1)}
+#awardB.on{opacity:1;transform:none}
+#awardEnd{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px;font:inherit;font-weight:800;border:3px solid var(--edge);border-radius:10px;background:var(--gold);box-shadow:0 4px 0 var(--edge);cursor:pointer}
 .lower .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 .panel{background:var(--panel);border:4px solid var(--edge);border-radius:14px;padding:18px;box-shadow:0 6px 0 var(--edge)}
 ol{list-style:none;margin:0;padding:0}
@@ -106,7 +110,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
 </header>
 
 <main class="wrap band" style="padding-top:0">
-  <div id="stage"><div id="loading">方块岛加载中…</div><div id="toasts"></div><div id="hint">拖动转视角 · 点小人的头、肚子、手、脚、耳朵试试</div></div>
+  <div id="stage"><div id="loading">方块岛加载中…</div><div id="toasts"></div><div id="awardB" aria-live="polite"></div><button type="button" id="awardEnd" hidden>结束颁奖</button><div id="hint">拖动转视角 · 点小人的头、肚子、手、脚、耳朵试试</div></div>
   <section class="pick">
     <h2>谁来上课了？</h2>
     <p id="clsName">点名字，这位同学就会从天上掉进方块岛。</p>
@@ -121,7 +125,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
 
 <section class="band lower" style="padding-top:0">
   <div class="wrap">
-    <div class="panel"><h2>课堂分排行榜</h2><p class="note" style="margin:-6px 0 8px">只算老师加减的课堂分，签到早晚不计分</p><ol class="lb" id="lb"></ol><div class="tools"><button type="button" class="warn" id="zero">清零这个班的分数</button><span id="zeroC" style="display:none;gap:8px;align-items:center">确定把这个班所有学生的分数清零？<button type="button" class="warn" id="zeroY">确定清零</button><button type="button" id="zeroN">取消</button></span></div></div>
+    <div class="panel"><h2>课堂分排行榜</h2><p class="note" style="margin:-6px 0 8px">只算老师加减的课堂分，签到早晚不计分</p><ol class="lb" id="lb"></ol><div class="tools"><button type="button" id="award" class="gold">Top 3 颁奖典礼</button><button type="button" class="warn" id="zero">清零这个班的分数</button><span id="zeroC" style="display:none;gap:8px;align-items:center">确定把这个班所有学生的分数清零？<button type="button" class="warn" id="zeroY">确定清零</button><button type="button" id="zeroN">取消</button></span></div></div>
     <div class="panel"><h2>今天的玩家</h2><ol class="today" id="list"></ol></div>
   </div>
   <div class="wrap">
@@ -237,14 +241,16 @@ const SFX={
   cheer:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,f*1.01,.18,'triangle',.14,i*.07)),
   sad:()=>[392,370,349,294].forEach((f,i)=>tone(f,f*.97,.28,'sawtooth',.05,i*.22)),
   coin:()=>{tone(988,988,.08,'square',.07);tone(1319,1319,.25,'square',.07,.08)},
-  whoosh:()=>tone(200,1200,.5,'sine',.08)
+  whoosh:()=>tone(200,1200,.5,'sine',.08),
+  drum:()=>{for(let i=0;i<22;i++)tone(110+(i%2)*15,90,.05,'triangle',.08+i*.006,i*.065)},
+  fanfare:()=>[[523,0],[659,.15],[784,.3],[1047,.45],[784,.75],[1047,.9]].forEach(([f,d])=>tone(f,f,.28,'sawtooth',.07,d))
 };
 function speak(text,pitch){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.pitch=pitch||1.6;u.rate=1.08;u.volume=1;const v=speechSynthesis.getVoices().find(v=>/zh|Chinese/i.test(v.lang+v.name));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 const vpitch=name=>{let h=0;for(const ch of name)h=(h*31+ch.codePointAt(0))>>>0;return 1.35+(h%6)*.1};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function blip(seq){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)})}catch(e){}}
 
-let spawn=()=>{},rebuild=()=>{},fx3D=()=>{},retag=()=>{};
+let spawn=()=>{},rebuild=()=>{},fx3D=()=>{},retag=()=>{},award3D=()=>{},endAward=()=>{};
 let sel=null;
 function checkIn(id){
   const L=todayLog();if(L.some(r=>r.id===id))return;const s=byId(id);if(!s)return;
@@ -375,6 +381,14 @@ $('absent').onclick=()=>{
   queueSync({add});$('copyMsg').textContent='已提交 '+add.length+' 个缺席记录。';
 };
 
+$('award').onclick=()=>{
+  const L=todayLog(),order=new Map(L.map((r,i)=>[r.id,i]));
+  const top=L.map(r=>({id:r.id,p:ptsOf(r.id)})).filter(x=>x.p>0).sort((a,b)=>b.p-a.p||order.get(a.id)-order.get(b.id)).slice(0,3);
+  if(!top.length){toast('!','还不能颁奖','今天还没有同学得分，先给表现好的同学加分吧');return}
+  $('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+  award3D(top.map(x=>x.id));
+};
+$('awardEnd').onclick=()=>endAward();
 $('zero').onclick=()=>{$('zeroC').style.display='flex'};
 $('zeroN').onclick=()=>{$('zeroC').style.display='none'};
 $('zeroY').onclick=()=>{const c='|'+cls().id;Object.keys(S.pts).forEach(k=>{if(k.endsWith(c))delete S.pts[k]});save();$('zeroC').style.display='none';S.roster.forEach(s=>retag(s.id));render();SFX.pop();toast('0','分数已清零','这个班重新开始计分')};
@@ -501,12 +515,49 @@ function react(g,kind,quiet){const u=g.userData;if(u.drop)return;u.react=kind;u.
 fx3D=(id,kind)=>{const g=people.find(p=>p.userData.sid===id);if(g){react(g,kind,true);if(kind==='plus')puff(g.position.clone().add(new T.Vector3(0,2,0)),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d])}};
 retag=id=>{const g=people.find(p=>p.userData.sid===id);const s=byId(id);if(g&&s){const m=g.userData.tag.material;m.map.dispose();m.map=tagCanvas(tagText(s));m.needsUpdate=true}};
 
+// award ceremony
+let cer=null;
+const podium=new T.Group();podium.visible=false;scene.add(podium);
+const numTex=n=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#1d2330';x.font='bold 96px "ZCOOL QingKe HuangYou",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(n,64,70);return new T.CanvasTexture(c)};
+const PODS=[[0,1.6,0xffc93c,'1'],[-2,1.1,0xd5dbe3,'2'],[2,.75,0xe09a5b,'3']];
+PODS.forEach(([x,h,c,n])=>{const m=L(c),b=new T.Mesh(new T.BoxGeometry(1.9,h,1.6),[m,m,m,m,new T.MeshLambertMaterial({map:numTex(n)}),m]);b.position.set(x,.55+h/2,1.4);b.castShadow=true;b.receiveShadow=true;podium.add(b)});
+function medal(g,rank){const u=g.userData,c=[0xffc93c,0xd5dbe3,0xe09a5b][rank];const m=new T.Group();
+  const d=new T.Mesh(new T.CylinderGeometry(.12,.12,.04,18),Std(c));d.rotation.x=Math.PI/2;d.position.set(0,.45,.3);m.add(d);
+  const r=new T.Mesh(new T.TorusGeometry(.2,.02,6,20,Math.PI),Std(0xff4d4d));r.rotation.z=Math.PI;r.position.set(0,.72,.22);m.add(r);
+  if(rank===0){const cr=new T.Group();const base=new T.Mesh(new T.CylinderGeometry(.24,.26,.12,10,1,true),Std(0xffc93c));base.material.side=T.DoubleSide;cr.add(base);for(let i=0;i<5;i++){const k=new T.Mesh(new T.ConeGeometry(.06,.16,6),Std(0xffc93c));const a=i/5*Math.PI*2;k.position.set(Math.cos(a)*.24,.12,Math.sin(a)*.24);cr.add(k)}cr.position.set(0,1.62,0);m.add(cr)}
+  g.add(m);u.medal=m}
+const banner=t=>{const b=$('awardB');b.classList.remove('on');void b.offsetWidth;b.textContent=t;b.classList.add('on')};
+award3D=ids=>{
+  endAward(true);
+  const list=ids.map(id=>people.find(p=>p.userData.sid===id)).filter(Boolean);if(!list.length)return;
+  cer={list,t:0,step:-1,yaw0:yaw};podium.visible=true;$('awardEnd').hidden=false;
+  list.forEach(g=>{g.userData.stay=true;g.visible=false});
+  people.filter(g=>!list.includes(g)).forEach((g,i)=>{const u=g.userData;u.aud=true;const side=i%2?1:-1,row=Math.floor(i/2);
+    g.position.set(side*(3.8+(row%2)*.9),hAt(side*4,0),-1.2+row*.9);g.rotation.y=-side*Math.PI/2.6;u.react=null});
+  banner('Top 3 颁奖典礼');SFX.drum();
+};
+endAward=(silent)=>{
+  if(!cer)return;cer.list.forEach(g=>{const u=g.userData;u.stay=false;g.visible=true;if(u.medal){g.remove(u.medal);u.medal=null}g.position.y=hAt(g.position.x,g.position.z)});
+  people.forEach(g=>{g.userData.aud=false});cer=null;podium.visible=false;$('awardEnd').hidden=true;size();$('awardB').classList.remove('on');
+};
+function cerTick(dt){
+  if(!cer)return;cer.t+=dt;const k=cer.t;
+  yaw-=Math.atan2(Math.sin(yaw),Math.cos(yaw))*Math.min(1,dt*2);pitch+=(.62-pitch)*Math.min(1,dt*2);dist+=((stage.clientWidth<500?20:15)-dist)*Math.min(1,dt*2);
+  const order=[2,1,0].filter(r=>r<cer.list.length),times=[1.8,3.8,5.8];
+  order.forEach((rank,j)=>{const at=times[j];if(k>=at&&cer.step<j){cer.step=j;const g=cer.list[rank],u=g.userData,[x,h]=PODS[rank];
+    g.visible=true;g.position.set(x,.55+h+3,1.4);g.rotation.y=0;u.react=null;u.drop=true;u.vy=0;u.tx=x;u.tz=1.4;medal(g,rank);
+    u.onLand=()=>{g.rotation.y=0;puff(new T.Vector3(x,.55+h+.5,1.4),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d,0xffffff]);u.react='plus';u.rt=0;
+      if(rank===0){SFX.fanfare();banner('冠军：'+u.name+'！');speak('冠军是，'+u.name+'！恭喜你！',u.pitch)}
+      else{SFX.cheer();banner(['','第二名：','第三名：'][rank]+u.name);speak(['','第二名，','第三名，'][rank]+u.name+'！',u.pitch)}}}});
+  if(cer.step>=order.length-1&&k<times[order.length-1]+6&&Math.random()<dt*6){const g=cer.list[0];puff(new T.Vector3(g.position.x+(Math.random()-.5)*4,3+Math.random()*2,1.4),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d])}
+  cer.list.forEach(g=>{const u=g.userData;if(!u.drop&&g.visible){if(!u.react)g.rotation.y-=Math.atan2(Math.sin(g.rotation.y),Math.cos(g.rotation.y))*.12;const [x,h]=PODS[cer.list.indexOf(g)];g.position.x=x;g.position.z=1.4;if(!u.jump)g.position.y=.55+h}});
+}
 // camera orbit
 let yaw=.7,pitch=.78,dist=23,drag=null,moved=0;
-stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY};moved=0;stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.008;pitch=Math.max(.25,Math.min(1.2,pitch+dy*.006));drag={x:e.clientX,y:e.clientY}});
 const ray=new T.Raycaster(),mv=new T.Vector2();
-stage.addEventListener('pointerup',e=>{drag=null;if(moved>6)return;const r=stage.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
+stage.addEventListener('pointerup',e=>{if(!drag)return;drag=null;if(moved>6)return;const r=stage.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);
   const hit=ray.intersectObjects(people,true)[0];if(!hit)return;let o=hit.object;while(o.parent&&!people.includes(o))o=o.parent;
   if(!people.includes(o)||o.userData.drop)return;let q=hit.object,part=null;while(q&&q!==o){if(q.userData.part){part=q.userData.part;break}q=q.parent}
   react(o,part||'belly');select(o.userData.sid)});
@@ -517,16 +568,18 @@ const ro=new ResizeObserver(size);ro.observe(stage);size();
 let last=performance.now();
 function tick(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
-  if(!drag&&!reduce)yaw+=dt*.05;
+  if(!drag&&!reduce&&!cer)yaw+=dt*.05;
+  cerTick(dt);
   cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist+1,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,0,0);
   clouds.rotation.y=t*.02;ring.rotation.z=t;ring.material.color.setHSL(.38,.7,.45+Math.sin(t*4)*.1);
   if(beam){beam.userData.t-=dt;beam.material.opacity=Math.max(0,beam.userData.t/1.6*.4);if(beam.userData.t<=0){scene.remove(beam);beam=null}}
   people.forEach(g=>{
     const u=g.userData;
-    if(u.drop){u.vy-=22*dt;g.position.y+=u.vy*dt;g.rotation.y+=dt*6;const fl=hAt(g.position.x,g.position.z);if(g.position.y<=fl){g.position.y=fl;u.drop=false;u.vy=4;u.jump=1;u.onLand&&u.onLand()}return}
-    if(u.jump){u.vy-=18*dt;g.position.y+=u.vy*dt;const fl=hAt(g.position.x,g.position.z);if(g.position.y<=fl){g.position.y=fl;u.jump=0;u.vy=0}}
+    if(u.drop){u.vy-=22*dt;g.position.y+=u.vy*dt;g.rotation.y+=dt*6;const fl=u.stay&&cer?.55+PODS[cer.list.indexOf(g)][1]:hAt(g.position.x,g.position.z);if(g.position.y<=fl){g.position.y=fl;u.drop=false;u.vy=4;u.jump=1;u.onLand&&u.onLand()}return}
+    if(u.jump){u.vy-=18*dt;g.position.y+=u.vy*dt;const fl=u.stay&&cer?.55+PODS[cer.list.indexOf(g)][1]:hAt(g.position.x,g.position.z);if(g.position.y<=fl){g.position.y=fl;u.jump=0;u.vy=0}}
     let moving=false;
-    if(!reduce&&!u.react){
+    if(u.aud&&!u.react&&Math.random()<dt*.4){u.react=Math.random()<.5?'hand':'plus';u.rt=0;if(u.react==='plus'){u.vy=5;u.jump=1}}
+    if(!reduce&&!u.react&&!u.stay&&!u.aud){
       u.wait-=dt;
       if(u.wait<=0){const dx=u.tx-g.position.x,dz=u.tz-g.position.z,d=Math.hypot(dx,dz);
         if(d<.15){u.wait=1+Math.random()*3;let a,r;do{a=Math.random()*6.28;r=Math.random()*5}while(!walkable(Math.cos(a)*r,Math.sin(a)*r));u.tx=Math.cos(a)*r;u.tz=Math.sin(a)*r}

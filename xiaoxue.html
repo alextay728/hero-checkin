@@ -89,6 +89,9 @@ summary{cursor:pointer;font-size:18px;font-weight:700;min-height:32px}
 .chip{display:flex;align-items:center;gap:4px;border:2px solid var(--edge);border-radius:8px;padding-left:10px;background:var(--btn)}
 .chip button{min-height:34px;border:0;background:transparent;color:#5a6478;padding:0 10px}
 .note{font-size:13px;color:#5a6478;margin:12px 0 0}
+#names button .bd{font-size:12px;background:#ffc93c;color:#1d2330;border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:middle}
+.seg{display:inline-flex;border:2px solid var(--edge);border-radius:8px;overflow:hidden;margin-left:8px;vertical-align:middle}.seg button{border:0;border-radius:0;box-shadow:none;padding:4px 10px;font-size:14px;background:var(--btn);cursor:pointer;font:inherit}.seg button.on{background:var(--ink);color:#fff}
+.clips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rec{background:#ff4d4d!important;color:#fff}
 #confirm{display:none;gap:8px;align-items:center}#confirm.show{display:flex}
 footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40px,#43a838 40px 80px);border-top:4px solid var(--edge);box-shadow:inset 0 14px 0 rgba(0,0,0,0),0 30px 0 var(--dirt)}
 .dirt{height:60px;background:repeating-linear-gradient(90deg,var(--dirt) 0 40px,#7b4f2d 40px 80px)}
@@ -119,6 +122,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
       <div id="pBtns"></div>
       <div class="pfoot"><button type="button" id="pUndo">撤销这位同学的上一笔</button><span id="pLog"></span></div>
     </div>
+    <div class="tools" style="margin:0 0 10px"><button type="button" class="gold" id="pickOne">抽一位同学回答问题</button></div>
     <div id="names"></div>
     <div class="tools" style="margin-top:12px"><button type="button" class="warn" id="rollReset">重置今天的点名</button><span id="rollC" style="display:none;gap:8px;align-items:center">确定重置？分数会保留<button type="button" class="warn" id="rollY" style="white-space:nowrap">确定重置</button><button type="button" id="rollN" style="white-space:nowrap">取消</button></span></div>
   </section>
@@ -126,7 +130,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
 
 <section class="band lower" style="padding-top:0">
   <div class="wrap">
-    <div class="panel"><h2>课堂分排行榜</h2><p class="note" style="margin:-6px 0 8px">只算老师加减的课堂分，签到早晚不计分</p><ol class="lb" id="lb"></ol><div class="tools"><button type="button" id="award" class="gold">Top 3 颁奖典礼</button><button type="button" class="warn" id="zero">清零这个班的分数</button><span id="zeroC" style="display:none;gap:8px;align-items:center">确定把这个班所有学生的分数清零？<button type="button" class="warn" id="zeroY">确定清零</button><button type="button" id="zeroN">取消</button></span></div></div>
+    <div class="panel"><h2>课堂分排行榜<span class="seg" id="lbMode"><button type="button" data-m="day">今天</button><button type="button" data-m="month" class="on">本月</button></span></h2><p class="note" style="margin:-6px 0 8px" id="lbNote">只算老师加减的课堂分，签到早晚不计分</p><ol class="lb" id="lb"></ol><div class="tools"><button type="button" id="award" class="gold">本月 Top 3 颁奖典礼</button><button type="button" class="warn" id="zero">清零这个班的分数</button><span id="zeroC" style="display:none;gap:8px;align-items:center">确定把这个班所有学生的分数清零？<button type="button" class="warn" id="zeroY">确定清零</button><button type="button" id="zeroN">取消</button></span></div></div>
     <div class="panel"><h2>今天的玩家</h2><ol class="today" id="list"></ol></div>
   </div>
   <div class="wrap">
@@ -155,6 +159,11 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
         <p class="note" style="margin-top:4px">每行一个学生，四栏依次是：科目、年级、班级、学生名字。可以直接从 Excel 复制粘贴，也可以用逗号分隔。已有的班级会补上新学生，没有的班级会自动新建。</p>
         <textarea id="bulk" placeholder="数学	三年级	周三 4pm	陈小明&#10;数学	三年级	周三 4pm	林欣怡&#10;英文	四年级	周四 5pm	黄嘉豪"></textarea>
         <div class="tools"><button type="button" id="doBulk">导入</button><span class="note" id="bulkMsg" style="margin:0"></span></div>
+      </div>
+      <div class="sec"><h3>老师的鼓励语音</h3>
+        <p class="note" style="margin-top:4px">录几句你自己的声音（例如“太棒了！”“继续加油！”）。加分时会随机播放一段，没有录音时用电脑语音。录音只存在这台设备上。</p>
+        <div class="tools"><select id="vCat"><option value="plus">加分时播放</option><option value="hi">签到时播放</option><option value="pick">抽中同学时播放</option></select><button type="button" id="vRec">● 开始录音</button><label class="note" style="margin:0;cursor:pointer;text-decoration:underline">或上传音频文件<input type="file" id="vFile" accept="audio/*" multiple hidden></label><span class="note" id="vMsg" style="margin:0"></span></div>
+        <div class="clips" id="vList"></div>
       </div>
       <div class="sec"><h3>出勤记录</h3>
         <div class="tools"><button type="button" id="absent">下课：把缺席的写进表格</button><button type="button" id="copyToday">复制今天这个班的出勤</button><button type="button" id="copyAll">复制所有记录</button><span class="note" id="copyMsg" style="margin:0"></span></div>
@@ -208,6 +217,13 @@ S.pts=S.pts||{};
 Object.values(S.log||{}).forEach(L=>L.forEach(r=>{r.pts=0}));
 const todayPts=()=>S.pts[lkey(today())]||(S.pts[lkey(today())]=[]);
 const ptsOf=id=>todayPts().filter(r=>r.id===id).reduce((a,r)=>a+r.d,0);
+const ym=()=>today().slice(0,7);
+let LBM='month';
+const sumPts=(id,pre)=>{const n=(byId(id)||{}).name,c='|'+cls().id;return Object.entries(S.pts||{}).filter(([k])=>k.endsWith(c)&&k.startsWith(pre)).flatMap(([,v])=>v).filter(r=>r.name===n).reduce((a,r)=>a+r.d,0)};
+const monthPts=id=>sumPts(id,ym());
+const visits=id=>{const c='|'+cls().id;return Object.entries(S.log||{}).filter(([k,L])=>k.endsWith(c)&&L.some(r=>r.id===id)).length};
+const BADGES=[[10,'👑','十次小达人'],[5,'⭐','五次之星']];
+const badge=id=>{const v=visits(id);return BADGES.find(b=>v>=b[0])||null};
 const allPts=name=>Object.values(S.pts).flat().filter(r=>r.name===name).reduce((a,r)=>a+r.d,0);
 const now=new Date();
 $('today').textContent=(now.getMonth()+1)+'月'+now.getDate()+'日 星期'+'日一二三四五六'[now.getDay()]+' · 服务器已开启';
@@ -215,11 +231,12 @@ $('start').value=S.start||'15:00';$('start').onchange=e=>{S.start=e.target.value
 
 function render(){
   const L=todayLog(),done=new Map(L.map(r=>[r.id,r]));
-  $('names').innerHTML=S.roster.map(s=>{const r=done.get(s.id);const p=ptsOf(s.id);return `<button id="n-${s.id}" data-id="${s.id}" class="${r?'done':''}${sel===s.id?' sel':''}">${esc(s.name)}<small>${r?(p?'<span class="sc'+(p<0?' neg':'')+'">课堂 '+(p>0?'+':'')+p+'</span>':'已到 '+r.time+' · 点我加分'):'点我进入'}</small></button>`}).join('');
+  $('names').innerHTML=S.roster.map(s=>{const r=done.get(s.id);const p=ptsOf(s.id);const bg=badge(s.id);return `<button id="n-${s.id}" data-id="${s.id}" class="${r?'done':''}${sel===s.id?' sel':''}">${esc(s.name)}${bg?'<span class="bd" title="'+bg[2]+'">'+bg[1]+'</span>':''}<small>${r?(p?'<span class="sc'+(p<0?' neg':'')+'">课堂 '+(p>0?'+':'')+p+'</span>':'已到 '+r.time+' · 点我加分'):'点我进入'}</small></button>`}).join('');
   const n=S.roster.filter(s=>done.has(s.id)).length;
   $('count').textContent=n+'/'+S.roster.length;
   $('coins').textContent=todayPts().reduce((a,r)=>a+r.d,0);
-  const rk=S.roster.map(s=>({s,t:total(s.id)})).sort((a,b)=>b.t-a.t).slice(0,6),mx=Math.max(1,...rk.map(r=>r.t));
+  const rk=S.roster.map(s=>({s,t:LBM==='day'?ptsOf(s.id):monthPts(s.id)})).sort((a,b)=>b.t-a.t).slice(0,6),mx=Math.max(1,...rk.map(r=>r.t));
+  $('lbNote').textContent=(LBM==='day'?'今天':(+ym().slice(5))+'月')+'的课堂分 · 只算老师加减的分，签到早晚不计分';$('lbMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===LBM));$('award').textContent=(LBM==='day'?'今天':'本月')+' Top 3 颁奖典礼';
   $('lb').innerHTML=rk.map((r,i)=>`<li><span class="rk">${i+1}</span><span><b>${esc(r.s.name)}</b><div class="tr"><i style="width:${r.t/mx*100}%"></i></div></span><span class="c"><span class="coin"></span>${r.t} 分</span></li>`).join('');
   if(sel)panelRender();
   $('list').innerHTML=L.length?L.map((r,i)=>{const s=byId(r.id);return s?`<li><span>${i+1}. ${esc(s.name)} ${r.late?'<span class="late">迟到</span>':''}</span><span>${r.time} · ${esc(r.hat)}${ptsOf(r.id)?' · 课堂 '+(ptsOf(r.id)>0?'+':'')+ptsOf(r.id):''}</span></li>`:''}).join(''):'<p class="empty">还没有同学进入方块岛。</p>';
@@ -290,7 +307,7 @@ const vpitch=name=>{let h=0;for(const ch of name)h=(h*31+ch.codePointAt(0))>>>0;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function blip(seq){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.08;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)})}catch(e){}}
 
-let spawn=()=>{},rebuild=()=>{},fx3D=()=>{},retag=()=>{},award3D=()=>{},endAward=()=>{};
+let hop3D=()=>{},spawn=()=>{},rebuild=()=>{},fx3D=()=>{},retag=()=>{},award3D=()=>{},endAward=()=>{};
 let sel=null;
 function checkIn(id){
   const L=todayLog();if(L.some(r=>r.id===id))return;const s=byId(id);if(!s)return;
@@ -308,6 +325,8 @@ function checkIn(id){
   setTimeout(()=>{
     toast('到','成就解锁：'+a[0]+' · '+a[1],s.name+' 来上课啦！');
     if(L.length===S.roster.length)toast('全','全员到齐','今天所有人都上线了！');
+    const v=visits(id),bg=BADGES.find(b=>b[0]===v);
+    if(bg){toast(bg[1],'获得徽章：'+bg[2],s.name+' 已经来上课 '+v+' 次！');SFX.cheer();setTimeout(()=>speak(s.name+'，来上课'+v+'次啦！送你一个'+bg[2]+'徽章！',1.9),1800);retag(id)}
   },reduce?0:1100);
 }
 $('names').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b)return;if(b.classList.contains('done'))select(b.dataset.id);else checkIn(b.dataset.id)};
@@ -326,8 +345,8 @@ $('pBtns').onclick=e=>{
   const rec={id:sel,name:s.name,d,reason,time,rid:today()+'|'+c.subject+'|'+c.grade+'|'+c.label+'|'+s.name+'|pt|'+Date.now().toString(36)};
   todayPts().push(rec);save();
   queueSync({add:[{sheet:'课堂表现',id:rec.rid,date:today(),subject:c.subject,grade:c.grade,label:c.label,name:s.name,time,status:reason,pts:d}]});
-  if(d>0){SFX.coin();setTimeout(SFX.cheer,120);toast('+'+d,reason,s.name+' 加 '+d+' 分！')}else{SFX.sad();toast(String(d),reason,s.name+' 扣 '+(-d)+' 分')}
-  fx3D(sel,d>0?'plus':'minus');retag(sel);render();
+  if(d>0){SFX.coin();setTimeout(SFX.cheer,120);if(VC.has('plus'))QUIET=true;setTimeout(()=>VC.play('plus'),450);toast('+'+d,reason,s.name+' 加 '+d+' 分！')}else{SFX.sad();toast(String(d),reason,s.name+' 扣 '+(-d)+' 分')}
+  fx3D(sel,d>0?'plus':'minus');QUIET=false;retag(sel);render();
 };
 $('pUndo').onclick=()=>{if(!sel)return;const P=todayPts();for(let i=P.length-1;i>=0;i--)if(P[i].id===sel){const r=P.splice(i,1)[0];queueSync({del:[r.rid]});save();SFX.pop();retag(sel);render();return}};
 $('addf').onsubmit=e=>{e.preventDefault();const v=$('newname').value.trim();if(!v)return;const i=S.roster.length;S.roster.push({id:'p'+Date.now().toString(36)+i,name:v,color:COLORS[i%COLORS.length],skin:SKINS[i%SKINS.length]});$('newname').value='';save();render()};
@@ -426,15 +445,57 @@ $('absent').onclick=()=>{
 
 $('award').onclick=()=>{
   const L=todayLog(),order=new Map(L.map((r,i)=>[r.id,i]));
-  const top=L.map(r=>({id:r.id,p:ptsOf(r.id)})).filter(x=>x.p>0).sort((a,b)=>b.p-a.p||order.get(a.id)-order.get(b.id)).slice(0,3);
-  if(!top.length){toast('!','还不能颁奖','今天还没有同学得分，先给表现好的同学加分吧');return}
+  const pool=LBM==='day'?L.map(r=>r.id):S.roster.map(s=>s.id),f=LBM==='day'?ptsOf:monthPts;
+  const top=pool.map(id=>({id,p:f(id)})).filter(x=>x.p>0).sort((a,b)=>b.p-a.p||(order.get(a.id)??99)-(order.get(b.id)??99)).slice(0,3);
+  if(!top.length){toast('!','还不能颁奖',(LBM==='day'?'今天':'这个月')+'还没有同学得分，先给表现好的同学加分吧');return}
   $('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
   award3D(top.map(x=>x.id));
 };
+$('lbMode').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;LBM=b.dataset.m;render()};
 $('awardEnd').onclick=()=>endAward();
 $('zero').onclick=()=>{$('zeroC').style.display='flex'};
 $('zeroN').onclick=()=>{$('zeroC').style.display='none'};
 $('zeroY').onclick=()=>{const c='|'+cls().id;Object.keys(S.pts).forEach(k=>{if(k.endsWith(c))delete S.pts[k]});save();$('zeroC').style.display='none';S.roster.forEach(s=>retag(s.id));render();SFX.pop();toast('0','分数已清零','这个班重新开始计分')};
+/* teacher voice clips (IndexedDB) */
+let QUIET=false;
+const VC=(()=>{let db=null,clips=[];const CAT={plus:'加分',hi:'签到',pick:'抽中'};
+  const open=()=>new Promise(r=>{try{const q=indexedDB.open('tuition-voice',1);q.onupgradeneeded=()=>q.result.createObjectStore('clips',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}});
+  const tx=m=>db.transaction('clips',m).objectStore('clips');
+  const load=()=>new Promise(r=>{if(!db)return r();const q=tx('readonly').getAll();q.onsuccess=()=>{clips=q.result||[];r()};q.onerror=()=>r()});
+  const list=()=>{$('vList').innerHTML=clips.length?clips.map((c,i)=>`<span class="chip">${CAT[c.cat]} ${clips.filter((x,j)=>x.cat===c.cat&&j<=i).length}<button type="button" data-play="${c.id}">播放</button><button type="button" data-vdel="${c.id}">删除</button></span>`).join(''):'<span class="note" style="margin:0">还没有录音。</span>'};
+  const add=(cat,blob)=>{if(!db){$('vMsg').textContent='这个浏览器不能保存录音。';return}const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),cat,blob};tx('readwrite').put(c);clips.push(c);list();$('vMsg').textContent='已保存。'};
+  const del=id=>{if(db)tx('readwrite').delete(id);clips=clips.filter(c=>c.id!==id);list()};
+  let cur=null;
+  const playBlob=b=>{try{if(cur)cur.pause();if(window.speechSynthesis)speechSynthesis.cancel();cur=new Audio(URL.createObjectURL(b));cur.volume=1;cur.play().catch(()=>{})}catch(e){}};
+  open().then(load).then(list);
+  return{has:cat=>clips.some(c=>c.cat===cat),play(cat){const a=clips.filter(c=>c.cat===cat);if(!a.length)return false;playBlob(pick(a).blob);return true},add,del,list,byId:id=>clips.find(c=>c.id===id),playBlob};
+})();
+let MR=null;
+$('vRec').onclick=async()=>{
+  if(MR){MR.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ch=[];MR=new MediaRecorder(st);
+    MR.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+    MR.onstop=()=>{st.getTracks().forEach(t=>t.stop());VC.add($('vCat').value,new Blob(ch,{type:MR.mimeType||'audio/webm'}));MR=null;$('vRec').textContent='● 开始录音';$('vRec').classList.remove('rec')};
+    MR.start();$('vRec').textContent='■ 停止并保存';$('vRec').classList.add('rec');$('vMsg').textContent='录音中…说完按停止';
+  }catch(e){$('vMsg').textContent='没办法用麦克风，可以改用上传音频文件。'}
+};
+$('vFile').onchange=e=>{[...e.target.files].forEach(f=>VC.add($('vCat').value,f));e.target.value=''};
+$('vList').onclick=e=>{const p=e.target.dataset.play,d=e.target.dataset.vdel;if(p){const c=VC.byId(p);if(c)VC.playBlob(c.blob)}if(d)VC.del(d)};
+/* random pick */
+let picking=false;
+$('pickOne').onclick=()=>{
+  if(picking)return;const ids=todayLog().map(r=>r.id).filter(byId);
+  if(!ids.length){toast('?','还不能抽','先点名，有同学进岛才能抽');return}
+  picking=true;$('stage').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+  const win=pick(ids);let n=reduce?0:12+Math.floor(Math.random()*5),i=Math.floor(Math.random()*ids.length),wait=70;
+  const step=()=>{
+    if(n<=0){const s=byId(win);hop3D(win,true);SFX.cheer();setTimeout(SFX.fanfare,200);toast('🎯','抽中了！',s.name+' 来回答问题！');
+      if(!VC.play('pick'))speak('抽中了，'+s.name+'！请你来回答！',1.9);select(win);picking=false;return}
+    i=(i+1)%ids.length;const id=n===1?win:ids[i];hop3D(id,false);tone(600+(n%3)*120,700+(n%3)*120,.06,'square',.08);
+    $('names').querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
+    n--;wait*=1.1;setTimeout(step,wait)};
+  step();
+};
 picker();render();loadRoster();
 
 const T=window.THREE;
@@ -488,7 +549,7 @@ for(let i=0;i<6;i++){const g=new T.Group();cube(3,.8,2,0xffffff,0,0,0,g);cube(1.
 
 function tagCanvas(text){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=320;c.height=72;x.font='bold 40px "PingFang SC","Microsoft YaHei",sans-serif';const w=Math.min(316,x.measureText(text).width+30);x.fillStyle='rgba(29,35,48,.82)';x.beginPath();x.roundRect?x.roundRect((320-w)/2,8,w,56,28):x.rect((320-w)/2,8,w,56);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,160,38);return new T.CanvasTexture(c)}
 function nameTag(text){const sp=new T.Sprite(new T.SpriteMaterial({map:tagCanvas(text),depthTest:false}));sp.scale.set(2.1,.48,1);sp.renderOrder=3;return sp}
-const tagText=s=>{const p=ptsOf(s.id);return s.name+(p?'  '+(p>0?'+':'')+p+'分':'')};
+const tagText=s=>{const p=ptsOf(s.id),bg=badge(s.id);return (bg?bg[1]:'')+s.name+(p?'  '+(p>0?'+':'')+p+'分':'')};
 function bubble(text){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=360;c.height=90;x.font='bold 36px "PingFang SC","Microsoft YaHei",sans-serif';const w=Math.min(352,x.measureText(text).width+34);x.fillStyle='#fff';x.strokeStyle='#1d2330';x.lineWidth=5;x.beginPath();x.roundRect?x.roundRect((360-w)/2,6,w,62,20):x.rect((360-w)/2,6,w,62);x.fill();x.stroke();x.fillStyle='#1d2330';x.textAlign='center';x.textBaseline='middle';x.fillText(text,180,38);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));sp.scale.set(3,.75,1);sp.renderOrder=4;return sp}
 const SPH=(r,w=18,h=14)=>new T.SphereGeometry(r,w,h);
 const Std=c=>new T.MeshStandardMaterial({color:c,roughness:.45,metalness:0});
@@ -550,15 +611,16 @@ spawn=(s,hat,i)=>{
   if(beam)scene.remove(beam);
   beam=new T.Mesh(new T.CylinderGeometry(1,1,16,12,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,side:T.DoubleSide}));beam.position.set(0,8.6,PZ);beam.userData.t=1.6;scene.add(beam);
   const g=place(s,hat,i,true);
-  g.userData.onLand=()=>{puff(new T.Vector3(g.position.x,.8,g.position.z),[0xffffff,0xffc93c,new T.Color(s.color).getHex()]);SFX.boing();say(g,'我来上课啦！');speak(s.name+'，来上课啦！',g.userData.pitch)};
+  g.userData.onLand=()=>{puff(new T.Vector3(g.position.x,.8,g.position.z),[0xffffff,0xffc93c,new T.Color(s.color).getHex()]);SFX.boing();say(g,'我来上课啦！');speak(s.name+'，来上课啦！',g.userData.pitch);if(VC.has('hi'))setTimeout(()=>VC.play('hi'),1500)};
   if(reduce){g.position.y=hAt(0,PZ)+.2;g.userData.drop=false;g.userData.onLand()}
 };
+hop3D=(id,win)=>{const g=people.find(p=>p.userData.sid===id);if(!g)return;const u=g.userData;if(u.drop)return;u.vy=win?8:3.5;u.jump=1;if(win){say(g,'是我！');puff(new T.Vector3(g.position.x,2.4,g.position.z),[0xffc93c,0xff70a6,0x4cc9f0])}};
 rebuild=()=>{people.forEach(p=>scene.remove(p));people=[];todayLog().forEach((r,i)=>{const s=byId(r.id);if(s)place(s,r.hat,i,false)})};
 rebuild();
 function say(g,t){const u=g.userData;if(u.bub)g.remove(u.bub);u.bub=bubble(t);u.bub.position.y=2.6;g.add(u.bub);u.bubT=2.4}
 const SND={head:'squeak',belly:'giggle',hand:'pop',foot:'hop',ear:'wiggle',plus:'cheer',minus:'sad'};
 function react(g,kind,quiet){const u=g.userData;if(u.drop)return;u.react=kind;u.rt=0;if(kind==='foot'||kind==='plus'){u.vy=kind==='plus'?7:5;u.jump=1}
-  const line=pick(VOICE[kind]);say(g,line);if(!quiet)SFX[SND[kind]]();speak(line,u.pitch)}
+  const line=pick(VOICE[kind]);say(g,line);if(!quiet)SFX[SND[kind]]();if(!QUIET)speak(line,u.pitch)}
 fx3D=(id,kind)=>{const g=people.find(p=>p.userData.sid===id);if(g){react(g,kind,true);if(kind==='plus')puff(g.position.clone().add(new T.Vector3(0,2,0)),[0xffc93c,0xff70a6,0x4cc9f0,0x21c55d])}};
 retag=id=>{const g=people.find(p=>p.userData.sid===id);const s=byId(id);if(g&&s){const m=g.userData.tag.material;m.map.dispose();m.map=tagCanvas(tagText(s));m.needsUpdate=true}};
 
@@ -576,7 +638,7 @@ function medal(g,rank){const u=g.userData,c=[0xffc93c,0xd5dbe3,0xe09a5b][rank];c
 const banner=t=>{const b=$('awardB');b.classList.remove('on');void b.offsetWidth;b.textContent=t;b.classList.add('on')};
 award3D=ids=>{
   endAward(true);
-  const list=ids.map(id=>people.find(p=>p.userData.sid===id)).filter(Boolean);if(!list.length)return;
+  const list=ids.map(id=>{let g=people.find(p=>p.userData.sid===id);if(!g){const s=byId(id);if(!s)return null;g=place(s,'',people.length,false);g.userData.temp=true}return g}).filter(Boolean);if(!list.length)return;
   cer={list,t:0,step:-1,yaw0:yaw};podium.visible=true;$('awardEnd').hidden=false;
   list.forEach(g=>{g.userData.stay=true;g.visible=false});
   people.filter(g=>!list.includes(g)).forEach((g,i)=>{const u=g.userData;u.aud=true;const side=i%2?1:-1,row=Math.floor(i/2);
@@ -585,6 +647,7 @@ award3D=ids=>{
 };
 endAward=(silent)=>{
   if(!cer)return;cer.list.forEach(g=>{const u=g.userData;u.stay=false;g.visible=true;if(u.medal){g.remove(u.medal);u.medal=null}g.position.y=hAt(g.position.x,g.position.z)});
+  people.filter(g=>g.userData.temp).forEach(g=>scene.remove(g));people=people.filter(g=>!g.userData.temp);
   BGM.stop();people.forEach(g=>{g.userData.aud=false});cer=null;podium.visible=false;$('awardEnd').hidden=true;size();$('awardB').classList.remove('on');
 };
 function cerTick(dt){

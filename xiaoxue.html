@@ -99,7 +99,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
     <div class="hud">
       <div class="pill picker"><label for="selS">科目</label><select id="selS"></select><label for="selG">年级</label><select id="selG"></select><label for="selC">班级</label><select id="selC"></select></div>
       <div class="pill">在线玩家 <b id="count">0/0</b></div>
-      <div class="pill"><span class="coin"></span>今日发出 <b id="coins">0</b></div>
+      <div class="pill"><span class="coin"></span>今日课堂分 <b id="coins">0</b></div>
       <div class="pill" id="syncP" title="Google 表格同步状态"><i id="syncDot"></i><span id="syncT">表格未连接</span></div>
     </div>
   </div>
@@ -121,7 +121,7 @@ footer{height:40px;background:repeating-linear-gradient(90deg,var(--grass) 0 40p
 
 <section class="band lower" style="padding-top:0">
   <div class="wrap">
-    <div class="panel"><h2>方块币排行榜</h2><p class="note" style="margin:-6px 0 8px">签到方块币 + 课堂分 × 5</p><ol class="lb" id="lb"></ol></div>
+    <div class="panel"><h2>课堂分排行榜</h2><p class="note" style="margin:-6px 0 8px">只算老师加减的课堂分，签到早晚不计分</p><ol class="lb" id="lb"></ol><div class="tools"><button type="button" class="warn" id="zero">清零这个班的分数</button><span id="zeroC" style="display:none;gap:8px;align-items:center">确定把这个班所有学生的分数清零？<button type="button" class="warn" id="zeroY">确定清零</button><button type="button" id="zeroN">取消</button></span></div></div>
     <div class="panel"><h2>今天的玩家</h2><ol class="today" id="list"></ol></div>
   </div>
   <div class="wrap">
@@ -171,7 +171,7 @@ const SKINS=['#ffd7a8','#f1c27d','#e0ac69','#c68642','#ffe0bd'];
 const HATS=['猫耳帽','兔耳朵','小熊耳','恐龙帽','小芽芽','星星夹'];
 const REASONS=[[1,'回答问题'],[1,'举手发言'],[2,'表现很棒'],[1,'帮助同学'],[1,'安静专心'],[-1,'上课讲话'],[-1,'没交功课'],[-1,'不专心']];
 const VOICE={head:['嘿嘿，摸摸头！','我的发型乱啦～','头顶装满了知识！'],belly:['哈哈哈好痒！','肚子咕噜咕噜～','别挠啦哈哈哈'],hand:['耶！击掌！','给老师比个心！','我要举手！'],foot:['哎哟，踩到我啦！','跳一跳！','我会跳舞哦～'],ear:['我的耳朵会动哦！','这是我的宝贝帽子！','嘻嘻，好看吗？'],plus:['谢谢老师！','我好棒！','耶，加分啦！','我会继续加油！'],minus:['呜…我会改进的','对不起老师','下次一定做好']};
-const ACH=[['准时到达','比上课铃还快'],['方块勇士','今天也来闯关'],['学习矿工','挖到知识矿石'],['建筑大师','今天要搭出好成绩'],['跳跃高手','跳过所有难题'],['宝箱猎人','今天有惊喜'],['冒险家','新关卡已解锁'],['红石脑袋','思路一通百通']];
+const ACH=[['准时到达','比上课铃还快'],['方块勇士','今天也来闯关'],['学习矿工','挖到知识矿石'],['建筑大师','今天要搭出好成绩'],['跳跃高手','跳过所有难题'],['宝箱猎人','今天有惊喜'],['冒险家','新关卡已解锁'],['灵感满满','思路一通百通']];
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -195,10 +195,11 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const today=()=>dkey(new Date());
 const lkey=d=>d+'|'+cls().id;
 const todayLog=()=>S.log[lkey(today())]||(S.log[lkey(today())]=[]);
-const total=id=>{const n=(byId(id)||{}).name;return Object.values(S.log).flat().filter(r=>r.name===n).reduce((a,r)=>a+r.pts,0)+Object.values(S.pts||{}).flat().filter(r=>r.name===n).reduce((a,r)=>a+r.d*5,0)};
+const total=id=>{const n=(byId(id)||{}).name,c='|'+cls().id;return Object.entries(S.pts||{}).filter(([k])=>k.endsWith(c)).flatMap(([,v])=>v).filter(r=>r.name===n).reduce((a,r)=>a+r.d,0)};
 const streak=id=>{let n=0,d=new Date();while(true){const l=S.log[lkey(dkey(d))];if(l&&l.some(r=>r.id===id)){n++;d.setDate(d.getDate()-1)}else return n}};
 const byId=id=>S.roster.find(s=>s.id===id);
 S.pts=S.pts||{};
+Object.values(S.log||{}).forEach(L=>L.forEach(r=>{r.pts=0}));
 const todayPts=()=>S.pts[lkey(today())]||(S.pts[lkey(today())]=[]);
 const ptsOf=id=>todayPts().filter(r=>r.id===id).reduce((a,r)=>a+r.d,0);
 const allPts=name=>Object.values(S.pts).flat().filter(r=>r.name===name).reduce((a,r)=>a+r.d,0);
@@ -211,11 +212,11 @@ function render(){
   $('names').innerHTML=S.roster.map(s=>{const r=done.get(s.id);const p=ptsOf(s.id);return `<button id="n-${s.id}" data-id="${s.id}" class="${r?'done':''}${sel===s.id?' sel':''}">${esc(s.name)}<small>${r?(p?'<span class="sc'+(p<0?' neg':'')+'">课堂 '+(p>0?'+':'')+p+'</span>':'已到 '+r.time+' · 点我加分'):'点我进入'}</small></button>`}).join('');
   const n=S.roster.filter(s=>done.has(s.id)).length;
   $('count').textContent=n+'/'+S.roster.length;
-  $('coins').textContent=L.reduce((a,r)=>a+r.pts,0);
+  $('coins').textContent=todayPts().reduce((a,r)=>a+r.d,0);
   const rk=S.roster.map(s=>({s,t:total(s.id)})).sort((a,b)=>b.t-a.t).slice(0,6),mx=Math.max(1,...rk.map(r=>r.t));
-  $('lb').innerHTML=rk.map((r,i)=>`<li><span class="rk">${i+1}</span><span><b>${esc(r.s.name)}</b><div class="tr"><i style="width:${r.t/mx*100}%"></i></div></span><span class="c"><span class="coin"></span>${r.t}</span></li>`).join('');
+  $('lb').innerHTML=rk.map((r,i)=>`<li><span class="rk">${i+1}</span><span><b>${esc(r.s.name)}</b><div class="tr"><i style="width:${r.t/mx*100}%"></i></div></span><span class="c"><span class="coin"></span>${r.t} 分</span></li>`).join('');
   if(sel)panelRender();
-  $('list').innerHTML=L.length?L.map((r,i)=>{const s=byId(r.id);return s?`<li><span>${i+1}. ${esc(s.name)} ${r.late?'<span class="late">迟到</span>':''}</span><span>${r.time} · ${esc(r.hat)}${ptsOf(r.id)?' · 课堂 '+(ptsOf(r.id)>0?'+':'')+ptsOf(r.id):''}</span></li>`:''}).join(''):'<p class="empty">还没有玩家进入，第一个进来的有额外方块币。</p>';
+  $('list').innerHTML=L.length?L.map((r,i)=>{const s=byId(r.id);return s?`<li><span>${i+1}. ${esc(s.name)} ${r.late?'<span class="late">迟到</span>':''}</span><span>${r.time} · ${esc(r.hat)}${ptsOf(r.id)?' · 课堂 '+(ptsOf(r.id)>0?'+':'')+ptsOf(r.id):''}</span></li>`:''}).join(''):'<p class="empty">还没有同学进入方块岛。</p>';
   $('chips').innerHTML=S.roster.map(s=>`<span class="chip">${esc(s.name)}<button data-del="${s.id}" aria-label="删除 ${esc(s.name)}">删除</button></span>`).join('');
 }
 function toast(ic,small,big){
@@ -250,8 +251,7 @@ function checkIn(id){
   const d=new Date(),time=pad(d.getHours())+':'+pad(d.getMinutes());
   const [h,m]=(S.start||'15:00').split(':').map(Number);
   const late=d.getHours()*60+d.getMinutes()>h*60+m+10;
-  let pts=late?5:10;const rank=L.length;if(rank<3)pts+=[5,3,2][rank];
-  const st=streak(id)+1;if(st>1)pts+=Math.min(st,5);
+  const pts=0;
   const hat=HATS[Math.floor(Math.random()*HATS.length)];
   const a=ACH[Math.floor(Math.random()*ACH.length)];
   L.push({id,name:s.name,time,pts,hat,late});save();render();
@@ -260,9 +260,7 @@ function checkIn(id){
   SFX.whoosh();
   spawn(s,hat,L.length-1);
   setTimeout(()=>{
-    toast('币','成就解锁：'+a[0]+' · '+a[1],s.name+' +'+pts+' 方块币');
-    if(rank<3)toast(['1','2','3'][rank],'早到奖励','第 '+(rank+1)+' 个进入方块岛');
-    if(st>1)toast(st,'连续签到','已经连续 '+st+' 天');
+    toast('到','成就解锁：'+a[0]+' · '+a[1],s.name+' 来上课啦！');
     if(L.length===S.roster.length)toast('全','全员到齐','今天所有人都上线了！');
   },reduce?0:1100);
 }
@@ -377,6 +375,9 @@ $('absent').onclick=()=>{
   queueSync({add});$('copyMsg').textContent='已提交 '+add.length+' 个缺席记录。';
 };
 
+$('zero').onclick=()=>{$('zeroC').style.display='flex'};
+$('zeroN').onclick=()=>{$('zeroC').style.display='none'};
+$('zeroY').onclick=()=>{const c='|'+cls().id;Object.keys(S.pts).forEach(k=>{if(k.endsWith(c))delete S.pts[k]});save();$('zeroC').style.display='none';S.roster.forEach(s=>retag(s.id));render();SFX.pop();toast('0','分数已清零','这个班重新开始计分')};
 picker();render();loadRoster();
 
 const T=window.THREE;

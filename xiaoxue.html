@@ -428,6 +428,7 @@ $('yes').onclick=()=>{queueSync({del:todayLog().map(r=>rid(r.name)+'|in')});S.lo
 const rid=name=>{const c=cls();return today()+'|'+c.subject+'|'+c.grade+'|'+c.label+'|'+name};
 const hash=t=>{let h=5381;for(const ch of t)h=(h*33+ch.codePointAt(0))>>>0;return h.toString(36)};
 S.outbox=S.outbox||{add:[],del:[]};S.api=S.api||DEFAULT_API;
+{const m=location.hash.match(/^#api=(.+)$/);if(m){const v=decodeURIComponent(m[1]);if(/^https:\/\/script\.google\.com\/.+\/exec\?key=\w+$/.test(v)){S.api=v;save()}history.replaceState(null,'',location.pathname)}}
 function setSync(cls_,t){$('syncP').className='pill '+cls_;$('syncT').textContent=t}
 function queueSync(o){if(!S.api)return;(o.add||[]).forEach(r=>{S.outbox.del=S.outbox.del.filter(x=>x!==r.id);S.outbox.add.push(r)});(o.del||[]).forEach(id=>{const had=S.outbox.add.length;S.outbox.add=S.outbox.add.filter(r=>r.id!==id);if(S.outbox.add.length===had)S.outbox.del.push(id)});save();flush()}
 let flushing=false;
@@ -463,7 +464,7 @@ async function loadRoster(){
   }catch(e){setSync('err','连不上表格');$('apiMsg').textContent=e===1?'连上了，但“名单”页是空的。':'连不上表格。请确认网址以 /exec 结尾、部署时“谁可以访问”选了“任何人”，并且是用 GitHub 上的网址打开本页（Claude 里打开时浏览器不允许连外部网站）。'}
 }
 $('api').value=S.api;
-$('apif').onsubmit=e=>{e.preventDefault();const v=$('api').value.trim();if(v&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)){$('apiMsg').textContent='网址不对：应该是 https://script.google.com/…/exec';return}S.api=v;save();loadRoster()};
+$('apif').onsubmit=e=>{e.preventDefault();const v=$('api').value.trim();if(v&&!/^https:\/\/script\.google\.com\/.+\/exec\?key=\w+$/.test(v)){$('apiMsg').textContent='网址不对。请在表格上方的「签到系统」菜单点“打开老师的网址”，从那里打开小学签到';return}S.api=v;save();loadRoster()};
 $('reload').onclick=loadRoster;
 $('absent').onclick=()=>{
   if(!S.api){$('copyMsg').textContent='先连接 Google 表格。';return}

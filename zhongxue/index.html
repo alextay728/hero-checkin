@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>中学签到 老师大屏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Noto+Sans+SC:wght@400;700;900&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header><h1>中学签到</h1>
+<div class="row pick"><select id="sub" aria-label="科目"></select><select id="gra" aria-label="年级"></select><select id="lab" aria-label="班级"></select><button id="reload">重新读取</button></div>
+<div id="sync" role="status"><i></i><span id="syncT"></span></div></header>
+<section id="stage" aria-label="大屏">
+  <canvas id="gl"></canvas>
+  <div id="nv" hidden>
+    <svg id="sky" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div id="info"><div><p class="e" id="exam"></p><div class="d"><span id="days"></span><small>天</small></div></div><div id="goals"></div></div>
+    <svg id="tower" preserveAspectRatio="xMidYMax meet" role="img" aria-label="夜读大楼，每扇窗是一位同学"></svg>
+    <div id="say" role="status"></div>
+  </div>
+  <div class="hud"><b id="cnt"></b><span id="cls"></span></div>
+  <div class="qr"><div id="qr"></div><span id="qrL"></span></div>
+  <div class="react" id="react"></div>
+  <div id="card"><div class="n"></div><div class="h"></div><div class="l"></div><div class="u"></div></div>
+  <div id="big"></div>
+  <div id="qrbig" hidden><div id="qrB"></div><p><b id="qrT"></b><br>用手机相机扫码，点自己的名字<br><small>点一下这里可以缩小</small></p></div>
+</section>
+<section class="ctl" aria-label="老师操作">
+  <div class="row"><button class="go" id="zoom">放大二维码</button><button id="close">关闭扫码</button><button id="rand">抽一位同学</button><button id="wipe" hidden>清掉大屏上的反应</button><button id="all" hidden>看全班到齐</button><button id="snd"></button><button id="fs">大屏全屏</button></div>
+  <h2>没带手机的同学，老师点名字。点错了再点一次可以撤销</h2><div class="row" id="names"></div>
+  <div id="ask" hidden role="alertdialog" aria-labelledby="askT"><span id="askT"></span><button id="askY" class="go">撤销</button><button id="askN">不用</button></div>
+  <h2><label for="tops">今天的题目，学生签到时选（最多 6 个，用、隔开）</label></h2><input id="tops" class="wide" autocomplete="off">
+  <p class="note">有同学选了题目以后，这堂课就不会再换。</p>
+  <div id="exset" hidden><h2>考试倒数</h2><div class="row"><input id="exname" aria-label="考试名称" maxlength="16" placeholder="考试名称"><input id="exdate" aria-label="考试日期" type="date"></div></div>
+  <details><summary>连接表格</summary><form id="apif" class="row"><input id="api" class="wide" type="password" autocomplete="off" aria-label="老师的网址"><button>保存</button></form><p class="note" id="apiM">一般不用填。从表格的「签到系统」菜单打开这一页，就会自动连接。</p></details>
+</section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data.js"></script>
+<script src="scene.js"></script>
+<script src="screen.js"></script>
+</body>
+</html>
